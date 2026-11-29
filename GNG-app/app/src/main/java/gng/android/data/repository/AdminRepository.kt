@@ -1,0 +1,33 @@
+package gng.android.data.repository
+
+import gng.android.core.network.ApiResult
+import gng.android.domain.model.ChatPage
+import gng.android.domain.model.ConcertPage
+import gng.android.domain.model.MessagePage
+import gng.android.domain.model.User
+
+interface AdminRepository {
+
+    suspend fun getUsers(): ApiResult<List<User>>
+
+    suspend fun setManager(userId: String, value: Boolean): ApiResult<User>
+
+    suspend fun setBlocked(userId: String, value: Boolean): ApiResult<User>
+
+    suspend fun getConcerts(page: Int, size: Int): ApiResult<ConcertPage>
+
+    suspend fun deleteConcert(concertId: String): ApiResult<Unit>
+
+    suspend fun getChats(page: Int, size: Int): ApiResult<ChatPage>
+
+    suspend fun searchChats(query: String, page: Int, size: Int): ApiResult<ChatPage>
+
+    suspend fun getMessages(chatId: String, page: Int, size: Int): ApiResult<MessagePage>
+
+    suspend fun searchMessages(
+        query: String,
+        chatId: String?,
+        page: Int,
+        size: Int,
+    ): ApiResult<MessagePage>
+}

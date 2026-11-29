@@ -1,0 +1,24 @@
+app:
+  security:
+    jwt:
+      secret: test-secret-key-must-be-at-least-32-bytes-long
+      access-ttl: PT30M
+      refresh-ttl: P7D
+    login-rate-limit:
+      max-attempts: 1000
+      window: PT1M
+
+# Тестовый application.yml перекрывает основной на classpath, поэтому нужные
+# для интеграционных тестов actuator-настройки дублируются здесь.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: gng-service
