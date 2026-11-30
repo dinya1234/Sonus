@@ -137,6 +137,11 @@ springdoc:
   paths-to-match: /api/v1/**
 
 management:
+  # Redis-стартер всегда в classpath, поэтому без явного отключения Actuator
+  # проверяет localhost:6379 и держит общий health в DOWN при REDIS_ENABLED=false.
+  health:
+    redis:
+      enabled: ${REDIS_ENABLED:false}
   # По умолчанию actuator живёт на порту приложения. В compose задаётся
   # MANAGEMENT_SERVER_PORT=9090: отдельный порт не публикуется наружу,
   # туда ходят только Prometheus и оркестратор.
