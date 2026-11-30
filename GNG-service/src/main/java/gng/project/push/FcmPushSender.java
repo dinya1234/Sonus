@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
 @ConditionalOnProperty(prefix = "app.push", name = "enabled", havingValue = "true")
@@ -20,10 +21,11 @@ public class FcmPushSender implements PushSender {
     private static final Logger log = LoggerFactory.getLogger(FcmPushSender.class);
     private static final String SEND_URI = "https://fcm.googleapis.com";
 
-    private final PushProperties.Fcm fcm;
+    private final String configuredProjectId;
     private final FcmAccessTokenProvider tokenProvider;
     private final RestClient restClient;
     private final MeterRegistry meterRegistry;
+    private final AtomicBoolean missingProjectIdLogged = new AtomicBoolean();
 
     public FcmPushSender(
             PushProperties properties,
@@ -31,23 +33,30 @@ public class FcmPushSender implements PushSender {
             RestClient.Builder restClientBuilder,
             MeterRegistry meterRegistry
     ) {
-        if (properties.fcm() == null
-                || properties.fcm().projectId() == null
-                || properties.fcm().projectId().isBlank()) {
-            throw new IllegalStateException("Для push задайте FCM_PROJECT_ID при PUSH_ENABLED=true");
-        }
-        this.fcm = properties.fcm();
+        // Ничего не падает на старте: без корректных настроек push просто
+        // пропускается, а приложение продолжает работать.
+        this.configuredProjectId = properties.fcm() == null ? null : properties.fcm().projectId();
         this.tokenProvider = tokenProvider;
         this.meterRegistry = meterRegistry;
         this.restClient = restClientBuilder.baseUrl(SEND_URI).build();
+        if (properties.fcm() == null) {
+            log.warn("PUSH_ENABLED=true, но app.push.fcm не задан: push будет пропускаться");
+        }
     }
 
     @Override
     public SendResult send(PushMessage message) {
         try {
+            String projectId = projectId();
+            if (projectId == null || projectId.isBlank()) {
+                if (missingProjectIdLogged.compareAndSet(false, true)) {
+                    log.warn("Не задан FCM_PROJECT_ID и в FCM_CREDENTIALS_JSON нет project_id: push пропускается");
+                }
+                return SendResult.SKIPPED;
+            }
             String token = tokenProvider.accessToken();
             restClient.post()
-                    .uri("/v1/projects/{projectId}/messages:send", fcm.projectId())
+                    .uri("/v1/projects/{projectId}/messages:send", projectId)
                     .headers(headers -> headers.setBearerAuth(token))
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("message", payload(message)))
@@ -71,6 +80,13 @@ public class FcmPushSender implements PushSender {
             meterRegistry.counter("push.fcm.failed").increment();
             return SendResult.SKIPPED;
         }
+    }
+
+    private String projectId() {
+        if (configuredProjectId != null && !configuredProjectId.isBlank()) {
+            return configuredProjectId;
+        }
+        return tokenProvider.projectId();
     }
 
     private Map<String, Object> payload(PushMessage message) {

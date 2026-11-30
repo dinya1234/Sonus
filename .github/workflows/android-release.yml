@@ -20,31 +20,69 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Проверка секретов подписи
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          missing=""
-          [ -n "$KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
-          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
-          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
-          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Не заданы секреты GitHub:$missing"
-            echo "Settings -> Secrets and variables -> Actions -> New repository secret"
-            exit 1
-          fi
-          echo "Все 4 секрета подписи на месте."
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
+
+      # Пароль ключа в нашем keystore совпадает с паролем хранилища,
+      # а alias фиксирован, поэтому достаточно двух секретов:
+      #   ANDROID_KEYSTORE_BASE64 — сам keystore в base64
+      #   ANDROID_KEYSTORE_PASSWORD — пароль хранилища (= пароль ключа)
+      - name: Проверка секретов и keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEY_ALIAS="gng"
+
+          missing=""
+          [ -n "$KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Не заданы секреты GitHub:$missing"
+            echo "Settings -> Secrets and variables -> Actions -> New repository secret"
+            exit 1
+          fi
+
+          # При копировании из текстового файла легко прихватить CR/LF.
+          # Убираем их, а вот любой другой не-ASCII символ — это ошибка ввода.
+          PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          if printf '%s' "$PASSWORD" | LC_ALL=C grep -q '[^ -~]'; then
+            echo "::error::ANDROID_KEYSTORE_PASSWORD содержит не-ASCII символ (кириллицу, невидимку или BOM). Удали секрет и вставь пароль заново."
+            exit 1
+          fi
+          if [ "$PASSWORD" != "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::В ANDROID_KEYSTORE_PASSWORD были переводы строк — удалены автоматически."
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" \
+            | tr -d ' \r\n\t' \
+            | base64 --decode > "$RUNNER_TEMP/release.jks"
+          test -s "$RUNNER_TEMP/release.jks" \
+            || { echo "::error::ANDROID_KEYSTORE_BASE64 пустой или повреждён."; exit 1; }
+
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
+                 -storepass "$PASSWORD" > /dev/null 2>&1; then
+            echo "::error::keystore не открывается паролем ANDROID_KEYSTORE_PASSWORD (или ANDROID_KEYSTORE_BASE64 повреждён)."
+            exit 1
+          fi
+          if ! keytool -certreq -alias "$KEY_ALIAS" -keystore "$RUNNER_TEMP/release.jks" \
+                 -storetype PKCS12 -storepass "$PASSWORD" -keypass "$PASSWORD" > /dev/null 2>&1; then
+            echo "::error::В keystore нет ключа '$KEY_ALIAS' или пароль ключа не совпадает с паролем хранилища."
+            exit 1
+          fi
+
+          {
+            echo "GNG_KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "GNG_KEY_ALIAS=$KEY_ALIAS"
+            echo "GNG_KEYSTORE_PASSWORD=$PASSWORD"
+            echo "GNG_KEY_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "Секреты и keystore проверены: alias=$KEY_ALIAS, подпись возможна."
 
       - name: Set up Android SDK
         # Используем Android SDK, уже установленный на ubuntu-latest.
@@ -74,30 +112,16 @@ jobs:
             echo "name=manual-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Restore signing keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Секрет ANDROID_KEYSTORE_BASE64 не задан"
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-
       - name: Build signed APK
         env:
-          GNG_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
-          GNG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          GNG_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          GNG_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease \
-            -Pgng.versionCode="$GITHUB_RUN_NUMBER" \
-            -Pgng.versionName="$VERSION_NAME" \
-            -Pgng.baseUrl="https://gng-backend.onrender.com/api/v1/" \
-            -Pgng.wsUrl="wss://gng-backend.onrender.com/ws"
+            "-Pgng.versionCode=${GITHUB_RUN_NUMBER}" \
+            "-Pgng.versionName=${VERSION_NAME}" \
+            "-Pgng.baseUrl=https://gng-backend.onrender.com/api/v1/" \
+            "-Pgng.wsUrl=wss://gng-backend.onrender.com/ws"
 
       - name: Prepare APK
         env:

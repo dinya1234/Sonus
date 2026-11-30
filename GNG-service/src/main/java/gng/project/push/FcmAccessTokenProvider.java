@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
@@ -32,15 +34,17 @@ import java.util.concurrent.atomic.AtomicReference;
 @ConditionalOnProperty(prefix = "app.push", name = "enabled", havingValue = "true")
 public class FcmAccessTokenProvider {
 
+    private static final Logger log = LoggerFactory.getLogger(FcmAccessTokenProvider.class);
     private static final String TOKEN_URI = "https://oauth2.googleapis.com/token";
     private static final String SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
     private final RestClient restClient;
-    private final String clientEmail;
-    private final PrivateKey privateKey;
+    private final PushProperties properties;
+    private final ObjectMapper objectMapper;
     private final Clock clock;
     private final MeterRegistry meterRegistry;
     private final AtomicReference<CachedToken> cached = new AtomicReference<>();
+    private final AtomicReference<Credentials> loadedCredentials = new AtomicReference<>();
 
     @Autowired
     public FcmAccessTokenProvider(
@@ -59,22 +63,10 @@ public class FcmAccessTokenProvider {
             MeterRegistry meterRegistry,
             Clock clock
     ) {
+        this.properties = properties;
+        this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
         this.clock = clock;
-
-        PushProperties.Fcm fcm = properties.fcm();
-        if (fcm == null) {
-            throw new IllegalStateException("Для push задайте app.push.fcm");
-        }
-        String credentials = loadCredentials(fcm);
-        try {
-            JsonNode root = objectMapper.readTree(credentials);
-            this.clientEmail = require(root, "client_email");
-            this.privateKey = readPrivateKey(require(root, "private_key"));
-        } catch (IOException | GeneralSecurityException exception) {
-            throw new IllegalStateException("Некорректные FCM-учётные данные", exception);
-        }
-
         this.restClient = restClientBuilder.baseUrl(TOKEN_URI).build();
     }
 
@@ -92,10 +84,20 @@ public class FcmAccessTokenProvider {
         }
     }
 
+    /**
+     * Идентификатор проекта из service account JSON. Позволяет не задавать
+     * FCM_PROJECT_ID вручную: в ключе Firebase он уже есть.
+     */
+    String projectId() {
+        return credentials().projectId();
+    }
+
     private String refresh() {
-                                String assertion;
+        Credentials credentials = credentials();
+
+        String assertion;
         try {
-            assertion = createAssertion(clientEmail, privateKey, clock.instant());
+            assertion = createAssertion(credentials.clientEmail(), credentials.privateKey(), clock.instant());
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Не удалось подписать FCM assertion", exception);
         }
@@ -123,6 +125,53 @@ public class FcmAccessTokenProvider {
         cached.set(next);
         meterRegistry.counter("push.fcm.token_refreshed").increment();
         return next.token();
+    }
+
+    /**
+     * Учётные данные читаются лениво: ошибка в FCM_CREDENTIALS_JSON не должна
+     * валить весь backend при старте. В этом случае push просто не отправится,
+     * а в логе останется понятное предупреждение.
+     */
+    private Credentials credentials() {
+        Credentials current = loadedCredentials.get();
+        if (current != null) {
+            return current;
+        }
+        synchronized (this) {
+            current = loadedCredentials.get();
+            if (current != null) {
+                return current;
+            }
+            Credentials parsed = parse(properties.fcm());
+            loadedCredentials.set(parsed);
+            return parsed;
+        }
+    }
+
+    private Credentials parse(PushProperties.Fcm fcm) {
+        if (fcm == null) {
+            throw new IllegalStateException("Для push задайте app.push.fcm");
+        }
+        String raw = loadCredentials(fcm);
+        try {
+            JsonNode root = objectMapper.readTree(raw);
+            Credentials parsed = new Credentials(
+                    require(root, "client_email"),
+                    readPrivateKey(require(root, "private_key")),
+                    optionalText(root, "project_id")
+            );
+            log.info(
+                    "FCM-учётные данные загружены: client_email={}, project_id={}",
+                    parsed.clientEmail(),
+                    parsed.projectId()
+            );
+            return parsed;
+        } catch (IOException | GeneralSecurityException exception) {
+            throw new IllegalStateException(
+                    "Некорректные FCM-учётные данные: " + exception.getMessage(),
+                    exception
+            );
+        }
     }
 
     private String loadCredentials(PushProperties.Fcm fcm) {
@@ -164,9 +213,17 @@ public class FcmAccessTokenProvider {
     }
 
     private String require(JsonNode root, String field) {
-        JsonNode value = root.get(field);
-        if (value == null || value.isNull() || value.asText().isBlank()) {
+        String value = optionalText(root, field);
+        if (value == null || value.isBlank()) {
             throw new IllegalStateException("В FCM-учётных данных отсутствует " + field);
+        }
+        return value;
+    }
+
+    private String optionalText(JsonNode root, String field) {
+        JsonNode value = root.get(field);
+        if (value == null || value.isNull()) {
+            return null;
         }
         return value.asText();
     }
@@ -177,6 +234,9 @@ public class FcmAccessTokenProvider {
         factory.setConnectTimeout(timeout);
         factory.setReadTimeout(timeout);
         return factory;
+    }
+
+    private record Credentials(String clientEmail, PrivateKey privateKey, String projectId) {
     }
 
     private record CachedToken(String token, Instant expiresAt) {

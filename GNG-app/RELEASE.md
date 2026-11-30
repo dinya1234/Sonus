@@ -10,14 +10,16 @@
 
 ## 2. GitHub Secrets
 
-Добавить в `Settings → Secrets and variables → Actions`:
+Достаточно **двух** секретов в `Settings → Secrets and variables → Actions`:
 
 | Секрет | Значение |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | содержимое `gng-release.jks.base64.txt` |
+| `ANDROID_KEYSTORE_BASE64` | одна строка base64 из `gng-release.jks.base64.txt` |
 | `ANDROID_KEYSTORE_PASSWORD` | `storePassword` из `credentials.txt` |
-| `ANDROID_KEY_ALIAS` | `alias` из `credentials.txt` (`gng`) |
-| `ANDROID_KEY_PASSWORD` | `keyPassword` из `credentials.txt` |
+
+Alias (`gng`) зашит в workflow, а пароль ключа совпадает с паролем хранилища,
+поэтому отдельные `ANDROID_KEY_ALIAS` и `ANDROID_KEY_PASSWORD` не нужны.
+Если они уже созданы — можно удалить, workflow их не читает.
 
 Keystore и пароли хранить только вне репозитория. Потеря keystore означает, что
 обновить уже установленное приложение будет невозможно.
@@ -41,9 +43,11 @@ APK будет доступен на странице `Releases` этого ре
 
 ```env
 PUSH_ENABLED=true
-FCM_PROJECT_ID=<project id из Firebase>
-FCM_CREDENTIALS_JSON=<содержимое service account JSON>
+FCM_CREDENTIALS_JSON=<содержимое service account JSON одной строкой>
 ```
 
-Без `FCM_PROJECT_ID` и `FCM_CREDENTIALS_JSON` сервис не запустится при
-`PUSH_ENABLED=true`.
+`FCM_PROJECT_ID` можно не задавать: если он пуст, backend возьмёт `project_id`
+из service account JSON (`gngapp-a33c4`).
+
+Ошибка в credentials JSON больше не роняет сервис при старте: backend поднимется,
+а в логе появится предупреждение о том, что push пропускается.
