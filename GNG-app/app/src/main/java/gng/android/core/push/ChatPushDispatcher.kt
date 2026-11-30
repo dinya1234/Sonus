@@ -1,7 +1,5 @@
 package gng.android.core.push
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -24,27 +22,25 @@ class ChatPushDispatcher @Inject constructor(
     fun onMessageCreated(
         chatId: String,
         messageId: String,
-        senderName: String? = null,
+        title: String? = null,
+        body: String? = null,
     ) {
         if (chatId.isBlank() || messageId.isBlank()) return
         val emitted = eventBus.publish(
             ChatEvent.MessageNotification(chatId, messageId),
         )
         if (!emitted) return
-        showNotification(chatId, messageId, senderName)
+        showNotification(chatId, messageId, title, body)
     }
 
-    private fun showNotification(chatId: String, messageId: String, senderName: String?) {
+    private fun showNotification(
+        chatId: String,
+        messageId: String,
+        title: String?,
+        body: String?,
+    ) {
+        PushNotifications.ensureChannel(context)
         val manager = NotificationManagerCompat.from(context)
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                context.getString(R.string.push_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = context.getString(R.string.push_channel_description)
-            },
-        )
 
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("gng://chat/$chatId"))
             .setPackage(context.packageName)
@@ -56,21 +52,26 @@ class ChatPushDispatcher @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, PushNotifications.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_chat)
-            .setContentTitle(context.getString(R.string.push_new_message_title))
+            .setContentTitle(
+                title?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.push_new_message_title)
+            )
             .setContentText(
-                senderName?.takeIf { it.isNotBlank() }
+                body?.takeIf { it.isNotBlank() }
                     ?: context.getString(R.string.push_new_message_text)
+            )
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(
+                    body?.takeIf { it.isNotBlank() }
+                        ?: context.getString(R.string.push_new_message_text)
+                )
             )
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         manager.notify(messageId.hashCode(), notification)
-    }
-
-    private companion object {
-        const val CHANNEL_ID = "chat_messages"
     }
 }

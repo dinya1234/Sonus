@@ -39,6 +39,7 @@ class AuthRepository @Inject constructor(
             is ApiResult.Success -> {
                 val user = result.data.toDomain()
                 sessionManager.onUserLoaded(user)
+                deviceTokenRepository.registerCurrentToken()
                 SessionState.Authenticated(user)
             }
 

@@ -6,6 +6,32 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+val debugBaseUrl = "http://10.0.2.2:8080/api/v1/"
+val debugWsUrl = "ws://10.0.2.2:8080/ws"
+val prodBaseUrl = "https://gng-backend.onrender.com/api/v1/"
+val prodWsUrl = "wss://gng-backend.onrender.com/ws"
+
+val baseUrlOverride = (project.findProperty("gng.baseUrl") as String?)?.takeIf { it.isNotBlank() }
+val wsUrlOverride = (project.findProperty("gng.wsUrl") as String?)?.takeIf { it.isNotBlank() }
+
+val appVersionCode = (project.findProperty("gng.versionCode") as String?)?.toIntOrNull() ?: 1
+val appVersionName = (project.findProperty("gng.versionName") as String?)?.takeIf {
+    it.isNotBlank()
+} ?: "1.0"
+
+val releaseKeystorePath = (System.getenv("GNG_KEYSTORE_FILE")
+    ?: project.findProperty("gng.keystoreFile") as String?)?.takeIf { it.isNotBlank() }
+val releaseKeystorePassword = (System.getenv("GNG_KEYSTORE_PASSWORD")
+    ?: project.findProperty("gng.keystorePassword") as String?)?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = (System.getenv("GNG_KEY_ALIAS")
+    ?: project.findProperty("gng.keyAlias") as String?)?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = (System.getenv("GNG_KEY_PASSWORD")
+    ?: project.findProperty("gng.keyPassword") as String?)?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "gng.android"
     compileSdk = 34
@@ -14,26 +40,48 @@ android {
         applicationId = "gng.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
 
-                        val baseUrl = (project.findProperty("gng.baseUrl") as String?)
-            ?: "http://10.0.2.2:8080/api/v1/"
-        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+        buildConfigField("String", "BASE_URL", "\"${baseUrlOverride ?: debugBaseUrl}\"")
+        buildConfigField("String", "WS_URL", "\"${wsUrlOverride ?: debugWsUrl}\"")
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
+    }
 
-                val wsUrl = (project.findProperty("gng.wsUrl") as String?)
-            ?: "ws://10.0.2.2:8080/ws"
-        buildConfigField("String", "WS_URL", "\"$wsUrl\"")
+    signingConfigs {
+        if (releaseKeystorePath != null &&
+            releaseKeystorePassword != null &&
+            releaseKeyAlias != null
+        ) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword ?: releaseKeystorePassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            if (baseUrlOverride == null) {
+                buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
+            }
+            if (wsUrlOverride == null) {
+                buildConfigField("String", "WS_URL", "\"$debugWsUrl\"")
+            }
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "BASE_URL", "\"${baseUrlOverride ?: prodBaseUrl}\"")
+            buildConfigField("String", "WS_URL", "\"${wsUrlOverride ?: prodWsUrl}\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -94,6 +142,10 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.0.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("io.coil-kt:coil-compose:2.5.0")
+
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
             implementation("androidx.camera:camera-camera2:1.3.4")
     implementation("androidx.camera:camera-lifecycle:1.3.4")

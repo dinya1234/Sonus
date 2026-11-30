@@ -3,3 +3,6 @@
 .env
 uploads/
 .DS_Store
+*.jks
+*.keystore
+release-credentials*

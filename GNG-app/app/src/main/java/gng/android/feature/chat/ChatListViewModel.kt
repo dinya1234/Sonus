@@ -453,7 +453,7 @@ class ChatListViewModel @Inject constructor(
                     return
                 }
                 CreateChatDraft(
-                    type = "DIRECT",
+                    type = "PRIVATE",
                     peerUserId = peer.id,
                     title = state.createTitle.takeIf { it.isNotBlank() },
                     description = state.createDescription.takeIf { it.isNotBlank() },

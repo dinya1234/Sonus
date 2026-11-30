@@ -4,7 +4,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Для уведомлений о новых сообщениях (Firebase пока не подключён). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Камера необязательна: сканер доступен и в режиме ручного ввода кода. -->
@@ -22,8 +21,15 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GNGapp"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         tools:targetApi="31">
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="chat_messages" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification_chat" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -46,6 +52,14 @@
                     android:scheme="gng" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".core.push.GngFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

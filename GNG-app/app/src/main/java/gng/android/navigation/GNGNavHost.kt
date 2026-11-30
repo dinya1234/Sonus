@@ -1,12 +1,15 @@
 package gng.android.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navDeepLink
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
 import gng.android.feature.admin.chats.AdminChatMessagesScreen
 import gng.android.feature.admin.chats.AdminChatsScreen
 import gng.android.feature.admin.concerts.AdminConcertsScreen
@@ -35,7 +38,27 @@ import gng.android.feature.scan.ScannerScreen
 @Composable
 fun GNGNavHost(
     navController: NavHostController = rememberNavController(),
+    pendingChatId: String? = null,
+    onPendingChatHandled: () -> Unit = {},
 ) {
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
+
+    LaunchedEffect(pendingChatId, currentRoute) {
+        val chatId = pendingChatId ?: return@LaunchedEffect
+        if (currentRoute == null || currentRoute == Routes.SPLASH) return@LaunchedEffect
+        if (currentRoute == Routes.LOGIN ||
+            currentRoute == Routes.REGISTER ||
+            currentRoute == Routes.BLOCKED
+        ) {
+            return@LaunchedEffect
+        }
+        navController.navigate(Routes.chatMessages(chatId)) {
+            launchSingleTop = true
+        }
+        onPendingChatHandled()
+    }
+
     NavHost(
         navController = navController,
         startDestination = Routes.SPLASH,
@@ -46,6 +69,13 @@ fun GNGNavHost(
                     navController.navigate(destination) {
                         popUpTo(Routes.SPLASH) { inclusive = true }
                         launchSingleTop = true
+                    }
+                    val chatId = pendingChatId
+                    if (chatId != null && destination == Routes.HOME) {
+                        navController.navigate(Routes.chatMessages(chatId)) {
+                            launchSingleTop = true
+                        }
+                        onPendingChatHandled()
                     }
                 },
             )

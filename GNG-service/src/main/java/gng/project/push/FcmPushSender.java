@@ -74,10 +74,13 @@ public class FcmPushSender implements PushSender {
     }
 
     private Map<String, Object> payload(PushMessage message) {
+        Map<String, Object> data = new LinkedHashMap<>(message.data());
+        data.put("title", message.title() == null ? "" : message.title());
+        data.put("body", message.body() == null ? "" : message.body());
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("token", message.token());
-        payload.put("notification", Map.of("title", message.title(), "body", message.body()));
-        payload.put("data", message.data());
+        payload.put("data", data);
+        payload.put("android", Map.of("priority", "high"));
         return payload;
     }
 
