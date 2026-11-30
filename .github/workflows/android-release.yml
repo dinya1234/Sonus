@@ -120,8 +120,8 @@ jobs:
           ./gradlew --no-daemon assembleRelease \
             "-Pgng.versionCode=${GITHUB_RUN_NUMBER}" \
             "-Pgng.versionName=${VERSION_NAME}" \
-            "-Pgng.baseUrl=https://gng-backend.onrender.com/api/v1/" \
-            "-Pgng.wsUrl=wss://gng-backend.onrender.com/ws"
+            "-Pgng.baseUrl=https://gng-backend-eegf.onrender.com/api/v1/" \
+            "-Pgng.wsUrl=wss://gng-backend-eegf.onrender.com/ws"
 
       - name: Prepare APK
         env:

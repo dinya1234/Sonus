@@ -12,8 +12,8 @@ if (file("google-services.json").exists()) {
 
 val debugBaseUrl = "http://10.0.2.2:8080/api/v1/"
 val debugWsUrl = "ws://10.0.2.2:8080/ws"
-val prodBaseUrl = "https://gng-backend.onrender.com/api/v1/"
-val prodWsUrl = "wss://gng-backend.onrender.com/ws"
+val prodBaseUrl = "https://gng-backend-eegf.onrender.com/api/v1/"
+val prodWsUrl = "wss://gng-backend-eegf.onrender.com/ws"
 
 val baseUrlOverride = (project.findProperty("gng.baseUrl") as String?)?.takeIf { it.isNotBlank() }
 val wsUrlOverride = (project.findProperty("gng.wsUrl") as String?)?.takeIf { it.isNotBlank() }
