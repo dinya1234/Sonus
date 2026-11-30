@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "404802011207",
+    "project_id": "gngapp-a33c4",
+    "storage_bucket": "gngapp-a33c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:404802011207:android:d5a39480b57ee364ff3162",
+        "android_client_info": {
+          "package_name": "gng.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCe7a7sVUIjqccmyhBLCL5O3MXpiICgpE8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
