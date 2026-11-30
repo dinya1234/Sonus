@@ -75,13 +75,20 @@ public class FcmPushSender implements PushSender {
 
     private Map<String, Object> payload(PushMessage message) {
         Map<String, Object> data = new LinkedHashMap<>(message.data());
-        data.put("title", message.title() == null ? "" : message.title());
-        data.put("body", message.body() == null ? "" : message.body());
+        data.put("title", truncate(message.title(), 120));
+        data.put("body", truncate(message.body(), 180));
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("token", message.token());
         payload.put("data", data);
         payload.put("android", Map.of("priority", "high"));
         return payload;
+    }
+
+    private String truncate(String value, int max) {
+        if (value == null) {
+            return "";
+        }
+        return value.length() <= max ? value : value.substring(0, max - 3) + "...";
     }
 
     private boolean isInvalidToken(String responseBody) {
