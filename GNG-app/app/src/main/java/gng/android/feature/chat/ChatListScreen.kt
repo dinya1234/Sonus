@@ -478,22 +478,32 @@ private fun CreateChatDialog(
                             Text(stringResource(R.string.chat_create_type_direct))
                         }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    if (state.createType == "GROUP") {
-                        Button(
-                            onClick = {},
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.chat_create_type_group))
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = { viewModel.setCreateType("GROUP") },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.chat_create_type_group))
+                    if (state.canCreateGroup) {
+                        Spacer(Modifier.width(8.dp))
+                        if (state.createType == "GROUP") {
+                            Button(
+                                onClick = {},
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.chat_create_type_group))
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { viewModel.setCreateType("GROUP") },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.chat_create_type_group))
+                            }
                         }
                     }
+                }
+                if (!state.canCreateGroup) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.chat_group_restricted),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(

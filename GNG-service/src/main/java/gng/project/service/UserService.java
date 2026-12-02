@@ -1,8 +1,10 @@
 package gng.project.service;
 
 import gng.project.common.validation.ImageType;
+import gng.project.common.validation.PasswordPolicy;
 import gng.project.common.validation.ValidationUtils;
 import gng.project.dto.common.PageResponse;
+import gng.project.dto.user.CreateUserRequest;
 import gng.project.dto.user.UpdateProfileRequest;
 import gng.project.dto.user.UserResponse;
 import gng.project.dto.user.UserSummaryResponse;
@@ -12,8 +14,10 @@ import gng.project.exception.ConflictException;
 import gng.project.exception.NotFoundException;
 import gng.project.repository.UserRepository;
 import org.springframework.core.io.Resource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,17 +33,20 @@ public class UserService {
     private static final long MAX_AVATAR_SIZE_BYTES = 10L * 1024 * 1024;
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final ConcertAccessService accessService;
     private final FileStorage fileStorage;
     private final PresenceService presenceService;
 
     public UserService(
             UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
             ConcertAccessService accessService,
             FileStorage fileStorage,
             PresenceService presenceService
     ) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
         this.accessService = accessService;
         this.fileStorage = fileStorage;
         this.presenceService = presenceService;
@@ -57,6 +64,39 @@ public class UserService {
                 .stream()
                 .map(UserResponse::from)
                 .toList();
+    }
+
+    @Transactional
+    public UserResponse createUser(UUID actorId, CreateUserRequest request) {
+        accessService.requireAdmin(actorId);
+        CreateUserRequest safeRequest = ValidationUtils.requireField(request, "Тело запроса");
+        String email = ValidationUtils.requireEmail(safeRequest.email());
+        String password = PasswordPolicy.require(safeRequest.password());
+        String firstName = ValidationUtils.requireText(safeRequest.firstName(), "Имя", 100);
+        String lastName = ValidationUtils.requireText(safeRequest.lastName(), "Фамилия", 100);
+        String phone = ValidationUtils.optionalText(safeRequest.phone(), "Телефон", 30);
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("EMAIL_ALREADY_EXISTS", "Пользователь с таким email уже существует");
+        }
+
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setPhone(phone);
+        user.setManager(safeRequest.manager());
+        user.setAdmin(false);
+        user.setBlocked(false);
+
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("EMAIL_ALREADY_EXISTS", "Пользователь с таким email уже существует");
+        }
+
+        return UserResponse.from(user);
     }
 
     @Transactional(readOnly = true)

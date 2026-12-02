@@ -64,8 +64,32 @@ fun ConcertListScreen(
             onRetry = viewModel::retry,
         )
 
-        state.concerts.isEmpty() && !state.isLoading && state.error == null ->
-            EmptyContent(stringResource(R.string.concerts_empty))
+        state.concerts.isEmpty() && !state.isLoading && state.error == null -> Column(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (canCreateConcert) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.concerts_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = onCreateConcert,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.manager_concert_new))
+                    }
+                }
+            }
+            EmptyContent(
+                text = stringResource(R.string.concerts_empty),
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         else -> PullToRefreshBox(
             isRefreshing = state.isRefreshing,

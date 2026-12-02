@@ -10,6 +10,15 @@ interface AdminRepository {
 
     suspend fun getUsers(): ApiResult<List<User>>
 
+    suspend fun createUser(
+        email: String,
+        password: String,
+        firstName: String,
+        lastName: String,
+        phone: String?,
+        manager: Boolean,
+    ): ApiResult<User>
+
     suspend fun setManager(userId: String, value: Boolean): ApiResult<User>
 
     suspend fun setBlocked(userId: String, value: Boolean): ApiResult<User>

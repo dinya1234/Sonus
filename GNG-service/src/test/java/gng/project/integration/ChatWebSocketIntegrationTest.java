@@ -2,8 +2,11 @@ package gng.project.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import gng.project.entity.User;
 import gng.project.push.PushMessage;
 import gng.project.push.PushSender;
+import gng.project.repository.UserRepository;
+import gng.project.security.JwtService;
 import gng.project.support.EmbeddedPostgresDatabase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +27,7 @@ import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -69,6 +73,15 @@ class ChatWebSocketIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
 
     @MockitoBean
     private PushSender pushSender;
@@ -247,25 +260,16 @@ class ChatWebSocketIntegrationTest {
     }
 
     private Actor register(String email) throws Exception {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        user.setFirstName("Web");
+        user.setLastName("Socket");
+        User saved = userRepository.saveAndFlush(user);
 
-        ResponseEntity<String> response = rest.postForEntity(
-                "/api/v1/auth/register",
-                new HttpEntity<>(jsonBody(
-                        "email", email,
-                        "password", PASSWORD,
-                        "firstName", "Web",
-                        "lastName", "Socket"
-                ), headers),
-                String.class
-        );
-        assertThat(response.getStatusCode().value()).isEqualTo(201);
-
-        JsonNode body = objectMapper.readTree(response.getBody());
         return new Actor(
-                body.get("accessToken").asText(),
-                UUID.fromString(body.get("user").get("id").asText())
+                jwtService.createAccessToken(saved.getId()).value(),
+                saved.getId()
         );
     }
 

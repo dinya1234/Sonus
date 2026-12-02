@@ -5,6 +5,7 @@ import gng.android.core.network.ApiResult
 import gng.android.core.network.safeApiCall
 import gng.android.data.remote.GngApi
 import gng.android.data.remote.dto.BooleanFlagRequest
+import gng.android.data.remote.dto.CreateUserRequestDto
 import gng.android.data.remote.toChatPage
 import gng.android.data.remote.toConcertPage
 import gng.android.data.remote.toDomain
@@ -24,6 +25,26 @@ class AdminRepositoryImpl @Inject constructor(
 
     override suspend fun getUsers(): ApiResult<List<User>> = safeApiCall(errorMapper) {
         api.getAdminUsers().map { it.toDomain() }
+    }
+
+    override suspend fun createUser(
+        email: String,
+        password: String,
+        firstName: String,
+        lastName: String,
+        phone: String?,
+        manager: Boolean,
+    ): ApiResult<User> = safeApiCall(errorMapper) {
+        api.createAdminUser(
+            CreateUserRequestDto(
+                email = email.trim(),
+                password = password,
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                phone = phone?.trim()?.takeIf { it.isNotBlank() },
+                manager = manager,
+            ),
+        ).toDomain()
     }
 
     override suspend fun setManager(userId: String, value: Boolean): ApiResult<User> =

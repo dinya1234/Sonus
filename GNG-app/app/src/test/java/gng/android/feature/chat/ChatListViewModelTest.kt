@@ -120,7 +120,7 @@ class ChatListViewModelTest {
         assertEquals(false, viewModel.state.value.showCreateDialog)
         val draft = slot<CreateChatDraft>()
         coVerify { repository.createChat(capture(draft)) }
-        assertEquals("DIRECT", draft.captured.type)
+        assertEquals("PRIVATE", draft.captured.type)
         assertEquals("u2", draft.captured.peerUserId)
     }
 

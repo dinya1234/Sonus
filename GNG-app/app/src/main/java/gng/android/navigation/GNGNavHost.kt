@@ -16,7 +16,6 @@ import gng.android.feature.admin.concerts.AdminConcertsScreen
 import gng.android.feature.admin.users.AdminUsersScreen
 import gng.android.feature.auth.blocked.BlockedScreen
 import gng.android.feature.auth.login.LoginScreen
-import gng.android.feature.auth.register.RegisterScreen
 import gng.android.feature.auth.splash.SplashScreen
 import gng.android.feature.chat.ChatListScreen
 import gng.android.feature.chat.ChatMessagesScreen
@@ -47,10 +46,7 @@ fun GNGNavHost(
     LaunchedEffect(pendingChatId, currentRoute) {
         val chatId = pendingChatId ?: return@LaunchedEffect
         if (currentRoute == null || currentRoute == Routes.SPLASH) return@LaunchedEffect
-        if (currentRoute == Routes.LOGIN ||
-            currentRoute == Routes.REGISTER ||
-            currentRoute == Routes.BLOCKED
-        ) {
+        if (currentRoute == Routes.LOGIN || currentRoute == Routes.BLOCKED) {
             return@LaunchedEffect
         }
         navController.navigate(Routes.chatMessages(chatId)) {
@@ -84,15 +80,6 @@ fun GNGNavHost(
         composable(Routes.LOGIN) {
             LoginScreen(
                 onLoggedIn = { navController.navigateClearingBackStack(Routes.HOME) },
-                onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
-                onBlocked = { navController.navigateClearingBackStack(Routes.BLOCKED) },
-            )
-        }
-
-        composable(Routes.REGISTER) {
-            RegisterScreen(
-                onRegistered = { navController.navigateClearingBackStack(Routes.HOME) },
-                onBackToLogin = { navController.popBackStack() },
                 onBlocked = { navController.navigateClearingBackStack(Routes.BLOCKED) },
             )
         }
@@ -279,6 +266,7 @@ fun GNGNavHost(
                 onOpenConcert = { concertId ->
                     navController.navigate(Routes.concertDetail(concertId))
                 },
+                onCreateConcert = { navController.navigate(Routes.CONCERT_NEW) },
             )
         }
 

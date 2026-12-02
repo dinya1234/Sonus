@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +56,7 @@ import gng.android.feature.manager.components.ManagerScaffold
 fun AdminConcertsScreen(
     onBack: () -> Unit,
     onOpenConcert: (String) -> Unit,
+    onCreateConcert: () -> Unit,
     viewModel: AdminConcertsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -63,6 +65,12 @@ fun AdminConcertsScreen(
         title = stringResource(R.string.admin_concerts_title),
         onBack = onBack,
         actions = {
+            IconButton(onClick = onCreateConcert) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.manager_concert_new),
+                )
+            }
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(
                     imageVector = Icons.Default.Refresh,

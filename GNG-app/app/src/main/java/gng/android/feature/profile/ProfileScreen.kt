@@ -18,7 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,9 +31,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -71,6 +77,7 @@ fun ProfileScreen(
     }
 
     val displayedUser = state.profile ?: user
+    var selectedJobFile by remember { mutableStateOf<JobFile?>(null) }
 
     Column(
         modifier = Modifier
@@ -203,6 +210,22 @@ fun ProfileScreen(
             }
         }
 
+        Spacer(Modifier.height(20.dp))
+        Divider()
+        Spacer(Modifier.height(16.dp))
+
+        SectionTitle(stringResource(R.string.profile_job_files_title))
+        Text(
+            text = stringResource(R.string.profile_job_files_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        jobFiles().forEach { file ->
+            JobFileCard(file = file, onClick = { selectedJobFile = file })
+            Spacer(Modifier.height(8.dp))
+        }
+
         Spacer(Modifier.height(24.dp))
         Divider()
         Spacer(Modifier.height(16.dp))
@@ -225,6 +248,24 @@ fun ProfileScreen(
             text = stringResource(R.string.profile_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    selectedJobFile?.let { file ->
+        AlertDialog(
+            onDismissRequest = { selectedJobFile = null },
+            title = { Text(stringResource(file.nameRes)) },
+            text = {
+                Text(
+                    text = stringResource(file.contentRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedJobFile = null }) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            },
         )
     }
 }
@@ -317,5 +358,43 @@ private fun FlagChip(text: String) {
         )
     }
 }
+
+@Composable
+private fun JobFileCard(file: JobFile, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClickLabel = stringResource(file.nameRes), onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Description,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = stringResource(file.nameRes),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+private data class JobFile(val nameRes: Int, val contentRes: Int)
+
+@Composable
+private fun jobFiles(): List<JobFile> = listOf(
+    JobFile(R.string.job_file_scanner_name, R.string.job_file_scanner_content),
+    JobFile(R.string.job_file_merch_name, R.string.job_file_merch_content),
+    JobFile(R.string.job_file_photographer_name, R.string.job_file_photographer_content),
+    JobFile(R.string.job_file_concert_admin_name, R.string.job_file_concert_admin_content),
+    JobFile(R.string.job_file_manager_name, R.string.job_file_manager_content),
+)
 
 private const val MESSAGE_DURATION_MS = 3000L

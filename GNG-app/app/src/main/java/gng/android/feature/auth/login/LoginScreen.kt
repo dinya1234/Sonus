@@ -23,11 +23,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -47,7 +45,6 @@ import gng.android.core.ui.components.FieldError
 @Composable
 fun LoginScreen(
     onLoggedIn: () -> Unit,
-    onNavigateToRegister: () -> Unit,
     onBlocked: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
@@ -161,13 +158,11 @@ fun LoginScreen(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = onNavigateToRegister,
-            enabled = !state.isSubmitting,
-            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.auth_no_account))
-        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.auth_credentials_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

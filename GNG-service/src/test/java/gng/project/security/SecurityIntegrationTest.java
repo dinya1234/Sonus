@@ -109,6 +109,21 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void registrationEndpointIsNoLongerPublic() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "new@example.com",
+                                  "password": "password123",
+                                  "firstName": "New",
+                                  "lastName": "User"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void logoutEndpointIsPublicAndIdempotent() throws Exception {
         mockMvc.perform(post("/api/v1/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)

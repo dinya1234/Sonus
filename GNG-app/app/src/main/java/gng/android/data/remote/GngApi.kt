@@ -5,6 +5,7 @@ import gng.android.data.remote.dto.AccessListEntryResponseDto
 import gng.android.data.remote.dto.AssignEmploymentRequestDto
 import gng.android.data.remote.dto.BooleanFlagRequest
 import gng.android.data.remote.dto.ChatResponseDto
+import gng.android.data.remote.dto.CreateUserRequestDto
 import gng.android.data.remote.dto.ConcertDocumentResponseDto
 import gng.android.data.remote.dto.ConcertPinnedInfoRequestDto
 import gng.android.data.remote.dto.ConcertRequestDto
@@ -374,6 +375,9 @@ interface GngApi {
 
     @GET("admin/users")
     suspend fun getAdminUsers(): List<UserResponseDto>
+
+    @POST("admin/users")
+    suspend fun createAdminUser(@Body body: CreateUserRequestDto): UserResponseDto
 
     @PUT("admin/users/{userId}/manager")
     suspend fun setManager(

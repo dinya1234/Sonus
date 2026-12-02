@@ -15,7 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +87,14 @@ fun AdminUsersScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
+                Button(
+                    onClick = viewModel::showCreateDialog,
+                    enabled = !state.isSaving && !state.isCreating,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.admin_user_create))
+                }
+                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::onQueryChange,
@@ -125,6 +135,90 @@ fun AdminUsersScreen(
                 }
             }
         }
+    }
+
+    if (state.showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissCreateDialog,
+            title = { Text(stringResource(R.string.admin_user_create_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.admin_user_create_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = state.createEmail,
+                        onValueChange = viewModel::onCreateEmailChange,
+                        label = { Text(stringResource(R.string.auth_email)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = state.createPassword,
+                        onValueChange = viewModel::onCreatePasswordChange,
+                        label = { Text(stringResource(R.string.auth_password)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = state.createFirstName,
+                        onValueChange = viewModel::onCreateFirstNameChange,
+                        label = { Text(stringResource(R.string.auth_first_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = state.createLastName,
+                        onValueChange = viewModel::onCreateLastNameChange,
+                        label = { Text(stringResource(R.string.auth_last_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = state.createPhone,
+                        onValueChange = viewModel::onCreatePhoneChange,
+                        label = { Text(stringResource(R.string.auth_phone)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Checkbox(
+                            checked = state.createManager,
+                            onCheckedChange = viewModel::onCreateManagerChange,
+                        )
+                        Text(
+                            text = stringResource(R.string.profile_manager_chip),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                    state.createError?.let { ErrorBanner(error = it) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::createUser,
+                    enabled = !state.isCreating,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.admin_user_create))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissCreateDialog,
+                    enabled = !state.isCreating,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 
     state.pendingBlockUser?.let { user ->

@@ -49,6 +49,7 @@ data class ChatListUiState(
     val pendingRename: ChatSummary? = null,
     val renameText: String = "",
     val showCreateDialog: Boolean = false,
+    val canCreateGroup: Boolean = false,
     val createType: String = "DIRECT",
     val createTitle: String = "",
     val createDescription: String = "",
@@ -101,6 +102,8 @@ class ChatListViewModel @Inject constructor(
     private var generation = 0
 
     init {
+        val user = sessionManager.currentUser
+        _state.update { it.copy(canCreateGroup = user?.isAdmin == true || user?.isManager == true) }
         load(ChatSearchMode.CHATS, LoadMode.INITIAL, generation)
         collectEvents()
     }
@@ -348,6 +351,17 @@ class ChatListViewModel @Inject constructor(
     }
 
     fun setCreateType(type: String) {
+        if (type == "GROUP" && !_state.value.canCreateGroup) {
+            _state.update {
+                it.copy(
+                    createError = UiError(
+                        ErrorKind.FORBIDDEN,
+                        message = UiText.Res(R.string.chat_group_restricted),
+                    ),
+                )
+            }
+            return
+        }
         _state.update { it.copy(createType = type, createError = null) }
     }
 
@@ -408,6 +422,17 @@ class ChatListViewModel @Inject constructor(
         val state = _state.value
         val draft = when (state.createType) {
             "GROUP" -> {
+                if (!state.canCreateGroup) {
+                    _state.update {
+                        it.copy(
+                            createError = UiError(
+                                ErrorKind.FORBIDDEN,
+                                message = UiText.Res(R.string.chat_group_restricted),
+                            ),
+                        )
+                    }
+                    return
+                }
                 if (state.createTitle.isBlank()) {
                     _state.update {
                         it.copy(

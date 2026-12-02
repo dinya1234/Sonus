@@ -41,6 +41,16 @@ data class BooleanFlagRequest(
 )
 
 @Serializable
+data class CreateUserRequestDto(
+    val email: String,
+    val password: String,
+    val firstName: String,
+    val lastName: String,
+    val phone: String? = null,
+    val manager: Boolean = false,
+)
+
+@Serializable
 data class DeviceTokenRequestDto(
     val token: String,
     val platform: String,

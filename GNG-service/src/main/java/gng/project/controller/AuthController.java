@@ -3,7 +3,6 @@ package gng.project.controller;
 import gng.project.dto.auth.AuthResponse;
 import gng.project.dto.auth.LoginRequest;
 import gng.project.dto.auth.RefreshTokenRequest;
-import gng.project.dto.auth.RegisterRequest;
 import gng.project.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,12 +20,6 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
-    }
-
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
     }
 
     @PostMapping("/login")

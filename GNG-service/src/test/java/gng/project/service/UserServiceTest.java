@@ -1,6 +1,7 @@
 package gng.project.service;
 
 import gng.project.dto.common.PageResponse;
+import gng.project.dto.user.CreateUserRequest;
 import gng.project.dto.user.UpdateProfileRequest;
 import gng.project.dto.user.UserResponse;
 import gng.project.dto.user.UserSummaryResponse;
@@ -14,6 +15,7 @@ import gng.project.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ByteArrayResource;
@@ -21,6 +23,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -32,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -54,6 +59,9 @@ class UserServiceTest {
     @Mock
     private PresenceService presenceService;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     private UserService service;
 
     @BeforeEach
@@ -63,7 +71,13 @@ class UserServiceTest {
                 concertRepository,
                 employmentRepository
         );
-        service = new UserService(userRepository, accessService, fileStorage, presenceService);
+        service = new UserService(
+                userRepository,
+                passwordEncoder,
+                accessService,
+                fileStorage,
+                presenceService
+        );
     }
 
     @Test
@@ -103,6 +117,86 @@ class UserServiceTest {
         assertThatThrownBy(() -> service.listUsers(actorId))
                 .isInstanceOfSatisfying(ForbiddenException.class, exception ->
                         assertThat(exception.getCode()).isEqualTo("ADMIN_REQUIRED"));
+    }
+
+    @Test
+    void adminCreatesManagerUserWithBcryptHashedPassword() {
+        UUID actorId = UUID.randomUUID();
+        User admin = user();
+        admin.setAdmin(true);
+        when(userRepository.findById(actorId)).thenReturn(Optional.of(admin));
+        when(userRepository.existsByEmailIgnoreCase("manager@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123"))
+                .thenAnswer(invocation -> new BCryptPasswordEncoder(4).encode(invocation.getArgument(0)));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", UUID.randomUUID());
+            return saved;
+        });
+
+        UserResponse response = service.createUser(actorId, new CreateUserRequest(
+                " Manager@Example.com ",
+                "password123",
+                " New ",
+                " Manager ",
+                " +79001234567 ",
+                true
+        ));
+
+        assertThat(response.email()).isEqualTo("manager@example.com");
+        assertThat(response.firstName()).isEqualTo("New");
+        assertThat(response.lastName()).isEqualTo("Manager");
+        assertThat(response.phone()).isEqualTo("+79001234567");
+        assertThat(response.isManager()).isTrue();
+        assertThat(response.isAdmin()).isFalse();
+        assertThat(response.isBlocked()).isFalse();
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).saveAndFlush(captor.capture());
+        String passwordHash = captor.getValue().getPasswordHash();
+        assertThat(passwordHash).startsWith("$2");
+        assertThat(new BCryptPasswordEncoder().matches("password123", passwordHash)).isTrue();
+    }
+
+    @Test
+    void nonAdminCannotCreateUser() {
+        UUID actorId = UUID.randomUUID();
+        when(userRepository.findById(actorId)).thenReturn(Optional.of(user()));
+
+        assertThatThrownBy(() -> service.createUser(actorId, new CreateUserRequest(
+                "manager@example.com",
+                "password123",
+                "New",
+                "Manager",
+                null,
+                true
+        )))
+                .isInstanceOfSatisfying(ForbiddenException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("ADMIN_REQUIRED"));
+
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void createUserRejectsDuplicateEmail() {
+        UUID actorId = UUID.randomUUID();
+        User admin = user();
+        admin.setAdmin(true);
+        when(userRepository.findById(actorId)).thenReturn(Optional.of(admin));
+        when(userRepository.existsByEmailIgnoreCase("manager@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.createUser(actorId, new CreateUserRequest(
+                "manager@example.com",
+                "password123",
+                "New",
+                "Manager",
+                null,
+                false
+        )))
+                .isInstanceOfSatisfying(ConflictException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("EMAIL_ALREADY_EXISTS"));
+
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test

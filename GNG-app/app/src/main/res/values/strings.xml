@@ -35,12 +35,7 @@
     <!-- Вход -->
     <string name="auth_login_title">Вход</string>
     <string name="auth_login_action">Войти</string>
-    <string name="auth_no_account">Нет аккаунта? Зарегистрироваться</string>
-
-    <!-- Регистрация -->
-    <string name="auth_register_title">Регистрация</string>
-    <string name="auth_register_action">Зарегистрироваться</string>
-    <string name="auth_have_account">Уже есть аккаунт? Войти</string>
+    <string name="auth_credentials_hint">Учётные данные выдаёт администратор. Самостоятельная регистрация недоступна.</string>
 
     <!-- Поля -->
     <string name="auth_email">Email</string>
@@ -80,6 +75,18 @@
     <string name="profile_saved">Данные сохранены</string>
     <string name="profile_employments_title">Мои назначения</string>
     <string name="profile_employments_empty">Назначений пока нет</string>
+    <string name="profile_job_files_title">Описание задач по работе</string>
+    <string name="profile_job_files_hint">Файлы-заглушки: что можно и что нельзя делать на своей роли. Нажмите на файл, чтобы открыть.</string>
+    <string name="job_file_scanner_name">Сканировщик.txt</string>
+    <string name="job_file_scanner_content">Сканировщик МОЖЕТ:\n• проверять билеты и гостевые проходки по номеру или QR-коду;\n• отмечать билет или проходку как использованную;\n• видеть тайминг концерта в режиме сканирования.\n\nСканировщик НЕ МОЖЕТ:\n• создавать, редактировать и удалять концерты;\n• менять билеты, проходки и тайминг вручную;\n• продавать мерч и назначать сотрудников;\n• читать чужие личные данные и админские чаты.</string>
+    <string name="job_file_merch_name">Мерч.txt</string>
+    <string name="job_file_merch_content">Мерч МОЖЕТ:\n• продавать товары и оформлять возврат по операции;\n• видеть остатки, историю и выручку;\n• менять каталог, если назначен на концерт с соответствующей ролью.\n\nМерч НЕ МОЖЕТ:\n• создавать концерты и менять их статус;\n• проверять билеты и проходки;\n• менять состав сотрудников и права пользователей.</string>
+    <string name="job_file_photographer_name">Фотограф.txt</string>
+    <string name="job_file_photographer_content">Фотограф МОЖЕТ:\n• видеть дату, площадку, тайминг и закреплённую информацию концерта;\n• пользоваться общими чатами концерта и загружать вложения.\n\nФотограф НЕ МОЖЕТ:\n• продавать билеты, мерч и отмечать проходки;\n• редактировать концерт, документы и райдер;\n• создавать групповые чаты и пользователей.</string>
+    <string name="job_file_concert_admin_name">Администратор концерта.txt</string>
+    <string name="job_file_concert_admin_content">Администратор концерта МОЖЕТ:\n• управлять концертом, персоналом, проходками, таймингом и билетами;\n• открывать сканер и мерч, работать с документами и райдером.\n\nАдминистратор концерта НЕ МОЖЕТ:\n• создавать и удалять концерты;\n• назначать роль менеджера и создавать пользователей;\n• видеть раздел глобального администрирования.</string>
+    <string name="job_file_manager_name">Менеджер.txt</string>
+    <string name="job_file_manager_content">Менеджер МОЖЕТ:\n• создавать и редактировать концерты, управлять всеми разделами концерта;\n• назначать сотрудников (кроме роли менеджера) и создавать групповые чаты;\n• пользоваться сканером и мерчем.\n\nМенеджер НЕ МОЖЕТ:\n• создавать пользователей, менять роль менеджера и блокировать аккаунты;\n• удалять концерты через админский раздел;\n• читать админские чаты.</string>
 
     <!-- Концерты -->
     <string name="concerts_title">Концерты</string>
@@ -350,6 +357,11 @@
     <string name="admin_user_manager_updated">Флаг менеджера обновлён</string>
     <string name="admin_user_block_updated">Статус блокировки обновлён</string>
     <string name="admin_self_block_denied">Нельзя заблокировать себя</string>
+    <string name="admin_user_create">Создать пользователя</string>
+    <string name="admin_user_create_title">Новый пользователь</string>
+    <string name="admin_user_create_hint">После создания передайте пользователю email и пароль для входа.</string>
+    <string name="admin_user_created">Пользователь создан</string>
+    <string name="admin_user_create_validation">Заполните email, пароль, имя и фамилию</string>
 
     <string name="admin_concerts_title">Все концерты</string>
     <string name="admin_concerts_empty">Концертов пока нет</string>
@@ -409,6 +421,7 @@
     <string name="chat_create_title">Новый чат</string>
     <string name="chat_create_type_direct">Личный чат</string>
     <string name="chat_create_type_group">Групповой чат</string>
+    <string name="chat_group_restricted">Групповые чаты может создавать только администратор или менеджер</string>
     <string name="chat_create_title_hint">Название группы</string>
     <string name="chat_create_description_hint">Описание (необязательно)</string>
     <string name="chat_create_peer_hint">Пользователь (имя или e-mail)</string>

@@ -3,7 +3,6 @@ package gng.android.navigation
 object Routes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
-    const val REGISTER = "register"
     const val BLOCKED = "blocked"
     const val HOME = "home"
 
