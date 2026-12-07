@@ -28,9 +28,11 @@ import gng.android.feature.manager.access.AccessScreen
 import gng.android.feature.manager.edit.ConcertEditScreen
 import gng.android.feature.manager.hub.ConcertManageHubScreen
 import gng.android.feature.manager.staff.StaffScreen
+import gng.android.feature.manager.tickets.TestTicketScreen
 import gng.android.feature.manager.tickets.TicketImportScreen
 import gng.android.feature.manager.timing.TimingScreen
 import gng.android.feature.merch.MerchScreen
+import gng.android.feature.profile.ProfileEditScreen
 import gng.android.feature.rider.RiderScreen
 import gng.android.feature.scan.ScannerScreen
 
@@ -105,6 +107,13 @@ fun GNGNavHost(
                 onOpenAdminUsers = { navController.navigate(Routes.ADMIN_USERS) },
                 onOpenAdminConcerts = { navController.navigate(Routes.ADMIN_CONCERTS) },
                 onOpenAdminChats = { navController.navigate(Routes.ADMIN_CHATS) },
+                onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
+            )
+        }
+
+        composable(Routes.PROFILE_EDIT) {
+            ProfileEditScreen(
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -157,6 +166,7 @@ fun GNGNavHost(
                 onAccess = { navController.navigate(Routes.concertAccess(it)) },
                 onTiming = { navController.navigate(Routes.concertTiming(it)) },
                 onTickets = { navController.navigate(Routes.concertTickets(it)) },
+                onTestTicket = { navController.navigate(Routes.concertTestTicket(it)) },
                 onScan = { navController.navigate(Routes.concertScan(it)) },
                 onMerch = { navController.navigate(Routes.concertMerch(it)) },
                 onRider = { navController.navigate(Routes.concertRider(it)) },
@@ -189,6 +199,14 @@ fun GNGNavHost(
             TicketImportScreen(
                 concertId = entry.concertId(),
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.CONCERT_TEST_TICKET) { entry ->
+            TestTicketScreen(
+                concertId = entry.concertId(),
+                onBack = { navController.popBackStack() },
+                onScan = { navController.navigate(Routes.concertScan(it)) },
             )
         }
 

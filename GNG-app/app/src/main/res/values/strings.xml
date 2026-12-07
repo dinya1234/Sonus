@@ -69,6 +69,12 @@
     <string name="profile_logout_message">Вы уверены, что хотите выйти?</string>
     <string name="profile_version">Версия %1$s</string>
     <string name="profile_avatar">Аватар</string>
+    <string name="profile_edit_open">Редактировать профиль</string>
+    <string name="profile_edit_screen_title">Редактирование профиля</string>
+    <string name="profile_avatar_upload">Загрузить фото</string>
+    <string name="profile_avatar_uploading">Загрузка…</string>
+    <string name="profile_avatar_delete">Удалить фото</string>
+    <string name="profile_avatar_hint">JPG, PNG, WEBP или GIF до 10 МБ.</string>
     <string name="profile_edit_title">Личные данные</string>
     <string name="profile_save">Сохранить</string>
     <string name="profile_saving">Сохранение…</string>
@@ -185,8 +191,13 @@
     <string name="manager_timing_meta">Тип: %1$s · порядок: %2$d</string>
 
     <string name="manager_tickets_title">Импорт билетов</string>
-    <string name="manager_tickets_description">Передайте список билетов JSON-массивом. Загрузка файлов не предусмотрена. Повторы номеров и QR-кодов, а также null-элементы считаются пропущенными; не более 5000 билетов за раз.</string>
-    <string name="manager_tickets_example">Пример: [{\"number\":\"1\",\"qrCode\":\"QR-1\"}]</string>
+    <string name="manager_tickets_description">Загрузите файл CSV/TXT/JSON или вставьте JSON-массив вручную. В CSV/TXT каждая строка: номер и QR-код через запятую, точку с запятой или табуляцию. Повторы номеров и QR-кодов, а также null-элементы считаются пропущенными; не более 5000 билетов за раз.</string>
+    <string name="manager_tickets_example">Пример JSON: [{\"number\":\"1\",\"qrCode\":\"QR-1\"}]\nПример CSV: 1,QR-1</string>
+    <string name="manager_tickets_pick_file">Загрузить файл (CSV, TXT, JSON)</string>
+    <string name="manager_tickets_reading_file">Читаем файл…</string>
+    <string name="manager_tickets_file_error">Не удалось прочитать файл</string>
+    <string name="manager_tickets_file_loaded">Загружен файл: %1$s</string>
+    <string name="manager_tickets_file_empty">В файле не найдено билетов</string>
     <string name="manager_tickets_json">Билеты (JSON)</string>
     <string name="manager_tickets_import">Импортировать</string>
     <string name="manager_tickets_invalid_json">Некорректный JSON: ожидается массив билетов</string>
@@ -194,6 +205,19 @@
     <string name="manager_tickets_empty">Список билетов пуст</string>
     <string name="manager_tickets_too_many">Не более 5000 билетов за раз</string>
     <string name="manager_tickets_result">Импортировано: %1$d · пропущено: %2$d</string>
+
+    <!-- Тестовый билет -->
+    <string name="test_ticket_title">Тестовый билет</string>
+    <string name="test_ticket_open">Тестовый билет и QR</string>
+    <string name="test_ticket_description">Кнопка создаёт настоящий билет в базе, публикует концерт и открывает вход, чтобы сразу проверить сканер.</string>
+    <string name="test_ticket_loading">Создаём тестовый билет…</string>
+    <string name="test_ticket_qr">QR-код тестового билета</string>
+    <string name="test_ticket_number">Билет № %1$s</string>
+    <string name="test_ticket_code">QR-код: %1$s</string>
+    <string name="test_ticket_status">Статус концерта: %1$s</string>
+    <string name="test_ticket_doors">Вход открыт: %1$s</string>
+    <string name="test_ticket_hint">Откройте сканер и наведите камеру на QR-код. Код можно ввести и вручную.</string>
+    <string name="test_ticket_create_again">Создать ещё один билет</string>
 
     <!-- Сканер (этап 3.1) -->
     <string name="scanner_title">Сканер</string>

@@ -27,6 +27,7 @@ import gng.android.data.remote.dto.RiderItemResponseDto
 import gng.android.data.remote.dto.RiderResponseDto
 import gng.android.data.remote.dto.TicketImportResponseDto
 import gng.android.data.remote.dto.TicketScanResponseDto
+import gng.android.data.remote.dto.TestTicketResponseDto
 import gng.android.data.remote.dto.TimingResponseDto
 import gng.android.data.remote.dto.UserPresenceResponseDto
 import gng.android.data.remote.dto.UserResponseDto
@@ -59,6 +60,7 @@ import gng.android.domain.model.MessagePage
 import gng.android.domain.model.Rider
 import gng.android.domain.model.RiderItem
 import gng.android.domain.model.StaffMember
+import gng.android.domain.model.TestTicket
 import gng.android.domain.model.TicketImportResult
 import gng.android.domain.model.TicketScanResult
 import gng.android.domain.model.TimingEntry
@@ -176,6 +178,16 @@ fun TicketImportResponseDto.toDomain(): TicketImportResult = TicketImportResult(
     concertId = concertId,
     imported = imported,
     skipped = skipped,
+)
+
+fun TestTicketResponseDto.toDomain(): TestTicket = TestTicket(
+    concertId = concertId,
+    ticketId = ticketId,
+    number = number,
+    qrCode = qrCode,
+    concertTitle = concertTitle,
+    concertStatus = concertStatus,
+    doorsOpenAt = doorsOpenAt,
 )
 
 fun MerchItemResponseDto.toDomain(): MerchItem = MerchItem(

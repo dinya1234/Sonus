@@ -64,6 +64,7 @@ class ProfileRepositoryTest {
         api = api,
         sessionManager = sessionManager,
         errorMapper = errorMapper,
+        fileReader = mockk(relaxed = true),
     )
 
     private fun user() = UserResponseDto(

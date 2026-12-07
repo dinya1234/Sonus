@@ -6,6 +6,7 @@ import gng.android.domain.model.Concert
 import gng.android.domain.model.ConcertStats
 import gng.android.domain.model.DirectoryUser
 import gng.android.domain.model.StaffMember
+import gng.android.domain.model.TestTicket
 import gng.android.domain.model.TicketImportResult
 import gng.android.domain.model.TicketRow
 import gng.android.domain.model.TimingEntry
@@ -101,4 +102,6 @@ interface ManagerRepository {
     ): ApiResult<TicketImportResult>
 
     suspend fun getStats(concertId: String): ApiResult<ConcertStats>
+
+    suspend fun createTestTicket(concertId: String): ApiResult<TestTicket>
 }

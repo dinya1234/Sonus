@@ -1,9 +1,7 @@
 package gng.android.feature.profile
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,20 +13,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,32 +44,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import gng.android.BuildConfig
 import gng.android.R
 import gng.android.core.ui.ConcertFormatter
 import gng.android.core.ui.components.ErrorBanner
-import gng.android.core.ui.components.FieldError
 import gng.android.core.ui.employmentRoleLabel
 import gng.android.core.ui.employmentStatusLabel
 import gng.android.domain.model.Employment
 import gng.android.domain.model.User
-import kotlinx.coroutines.delay
 
 @Composable
 fun ProfileScreen(
     user: User?,
     onLogoutClick: () -> Unit,
     onEmploymentClick: (String) -> Unit,
+    onEditClick: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.saved) {
-        if (state.saved) {
-            delay(MESSAGE_DURATION_MS)
-            viewModel.consumeSaved()
-        }
+    LaunchedEffect(Unit) {
+        viewModel.onScreenShown()
     }
 
     val displayedUser = state.profile ?: user
@@ -86,9 +77,9 @@ fun ProfileScreen(
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(avatarUrl = state.avatarUrl, user = displayedUser)
+            ProfileAvatar(avatarUrl = state.avatarUrl, user = displayedUser)
             Spacer(Modifier.width(16.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = displayedUser?.let { it.fullName.ifBlank { it.email } }.orEmpty(),
                     style = MaterialTheme.typography.titleLarge,
@@ -97,6 +88,15 @@ fun ProfileScreen(
                     text = displayedUser?.email.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(
+                onClick = onEditClick,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.profile_edit_open),
                 )
             }
         }
@@ -131,64 +131,6 @@ fun ProfileScreen(
 
         ErrorBanner(error = state.error)
         if (state.error != null) Spacer(Modifier.height(12.dp))
-
-        SectionTitle(stringResource(R.string.profile_edit_title))
-        OutlinedTextField(
-            value = state.firstName,
-            onValueChange = viewModel::onFirstNameChange,
-            label = { Text(stringResource(R.string.auth_first_name)) },
-            singleLine = true,
-            isError = state.firstNameError != null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        FieldError(state.firstNameError)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = state.lastName,
-            onValueChange = viewModel::onLastNameChange,
-            label = { Text(stringResource(R.string.auth_last_name)) },
-            singleLine = true,
-            isError = state.lastNameError != null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        FieldError(state.lastNameError)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = state.phone,
-            onValueChange = viewModel::onPhoneChange,
-            label = { Text(stringResource(R.string.auth_phone)) },
-            singleLine = true,
-            isError = state.phoneError != null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        FieldError(state.phoneError)
-
-        Spacer(Modifier.height(12.dp))
-        ErrorBanner(error = state.saveError)
-        if (state.saveError != null) Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = viewModel::save,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(
-                stringResource(
-                    if (state.isSaving) R.string.profile_saving else R.string.profile_save,
-                )
-            )
-        }
-        if (state.saved) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.profile_saved),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        Spacer(Modifier.height(20.dp))
-        Divider()
-        Spacer(Modifier.height(16.dp))
 
         SectionTitle(stringResource(R.string.profile_employments_title))
         val loadingLabel = stringResource(R.string.common_loading)
@@ -268,35 +210,6 @@ fun ProfileScreen(
             },
         )
     }
-}
-
-@Composable
-private fun Avatar(avatarUrl: String?, user: User?) {
-    Box(
-        modifier = Modifier
-            .size(64.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-                Initials(user)
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = stringResource(R.string.profile_avatar),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Initials(user: User?) {
-    Text(
-        text = user?.initials.orEmpty(),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onPrimary,
-    )
 }
 
 @Composable
@@ -396,5 +309,3 @@ private fun jobFiles(): List<JobFile> = listOf(
     JobFile(R.string.job_file_concert_admin_name, R.string.job_file_concert_admin_content),
     JobFile(R.string.job_file_manager_name, R.string.job_file_manager_content),
 )
-
-private const val MESSAGE_DURATION_MS = 3000L

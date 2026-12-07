@@ -3,6 +3,7 @@ package gng.project.controller;
 import gng.project.dto.accesslist.AccessListEntryRequest;
 import gng.project.dto.accesslist.AccessListEntryResponse;
 import gng.project.dto.concert.ConcertStatsResponse;
+import gng.project.dto.ticket.TestTicketResponse;
 import gng.project.dto.ticket.TicketImportRequest;
 import gng.project.dto.ticket.TicketImportResponse;
 import gng.project.dto.timing.TimingRequest;
@@ -135,6 +136,12 @@ public class ManagerConcertOperationsController {
                 concertId,
                 request
         );
+    }
+
+    @PostMapping("/{concertId}/tickets/test")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TestTicketResponse createTestTicket(@PathVariable UUID concertId) {
+        return ticketService.createTestTicket(currentUserService.requireUserId(), concertId);
     }
 
     @GetMapping("/{concertId}/stats")

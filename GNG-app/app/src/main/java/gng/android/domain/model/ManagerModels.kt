@@ -35,6 +35,16 @@ data class TimingEntry(
     val sortOrder: Int = 0,
 )
 
+data class TestTicket(
+    val concertId: String,
+    val ticketId: String,
+    val number: String,
+    val qrCode: String,
+    val concertTitle: String? = null,
+    val concertStatus: String? = null,
+    val doorsOpenAt: String? = null,
+)
+
 data class ConcertStats(
     val concertId: String,
     val ticketsTotal: Int = 0,

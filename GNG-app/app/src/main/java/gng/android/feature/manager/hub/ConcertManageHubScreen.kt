@@ -47,6 +47,7 @@ fun ConcertManageHubScreen(
     onAccess: (String) -> Unit,
     onTiming: (String) -> Unit,
     onTickets: (String) -> Unit,
+    onTestTicket: (String) -> Unit,
     onScan: (String) -> Unit,
     onMerch: (String) -> Unit,
     onRider: (String) -> Unit,
@@ -194,6 +195,7 @@ fun ConcertManageHubScreen(
                     NavButton(stringResource(R.string.manager_access_title)) { onAccess(concertId) }
                     NavButton(stringResource(R.string.manager_timing_title)) { onTiming(concertId) }
                     NavButton(stringResource(R.string.manager_tickets_title)) { onTickets(concertId) }
+                    NavButton(stringResource(R.string.test_ticket_open)) { onTestTicket(concertId) }
                     NavButton(stringResource(R.string.scanner_open)) { onScan(concertId) }
                     NavButton(stringResource(R.string.merch_open)) { onMerch(concertId) }
                     NavButton(stringResource(R.string.rider_open)) { onRider(concertId) }

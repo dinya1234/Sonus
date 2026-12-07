@@ -88,3 +88,14 @@ data class TicketImportResponseDto(
     val imported: Int,
     val skipped: Int,
 )
+
+@Serializable
+data class TestTicketResponseDto(
+    val concertId: String,
+    val ticketId: String,
+    val number: String,
+    val qrCode: String,
+    val concertTitle: String? = null,
+    val concertStatus: String? = null,
+    val doorsOpenAt: String? = null,
+)

@@ -31,12 +31,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gng.android.R
 import gng.android.core.ui.ConcertFormatter
 import gng.android.core.ui.asString
-import gng.android.core.ui.components.EmptyContent
 import gng.android.core.ui.components.ErrorBanner
 import gng.android.core.ui.components.ErrorContent
 import gng.android.core.ui.components.LoadingContent
@@ -60,6 +61,10 @@ fun AdminConcertsScreen(
     viewModel: AdminConcertsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.onScreenShown()
+    }
 
     ManagerScaffold(
         title = stringResource(R.string.admin_concerts_title),
@@ -88,10 +93,34 @@ fun AdminConcertsScreen(
                 modifier = Modifier.padding(padding),
             )
 
-            state.concerts.isEmpty() && !state.isLoading && state.error == null -> EmptyContent(
-                text = stringResource(R.string.admin_concerts_empty),
-                modifier = Modifier.padding(padding),
-            )
+            state.concerts.isEmpty() && !state.isLoading && state.error == null -> Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.admin_concerts_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onCreateConcert,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.manager_concert_new))
+                }
+            }
 
             else -> LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),

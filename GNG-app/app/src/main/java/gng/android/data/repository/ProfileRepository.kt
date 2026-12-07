@@ -15,4 +15,8 @@ interface ProfileRepository {
     ): ApiResult<User>
 
     suspend fun getEmployments(): ApiResult<List<Employment>>
+
+    suspend fun uploadAvatar(uri: String): ApiResult<User>
+
+    suspend fun deleteAvatar(): ApiResult<User>
 }

@@ -1,6 +1,7 @@
 package gng.project.service;
 
 import gng.project.dto.ticket.ScanTicketRequest;
+import gng.project.dto.ticket.TestTicketResponse;
 import gng.project.dto.ticket.TicketImportItem;
 import gng.project.dto.ticket.TicketImportRequest;
 import gng.project.dto.ticket.TicketImportResponse;
@@ -324,6 +325,70 @@ class TicketServiceTest {
         )).hasMessageContaining("5000");
 
         verify(ticketRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void createTestTicketPublishesConcertAndOpensDoors() {
+        UUID actorId = UUID.randomUUID();
+        UUID concertId = UUID.randomUUID();
+        Concert concert = concert(concertId, ConcertStatus.DRAFT);
+        allowManager(actorId, concertId, user(actorId));
+        when(concertRepository.findForUpdate(concertId)).thenReturn(Optional.of(concert));
+        ConcertTiming futureDoors = doorsOpen(Instant.now().plusSeconds(3600));
+        when(timingRepository.findFirstByConcertIdAndTypeOrderByStartsAtAsc(
+                concertId,
+                TimingType.DOORS_OPEN
+        )).thenReturn(Optional.of(futureDoors));
+        when(ticketRepository.findByConcertIdAndNumber(eq(concertId), any()))
+                .thenReturn(Optional.empty());
+        when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> {
+            Ticket saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", UUID.randomUUID());
+            return saved;
+        });
+
+        TestTicketResponse response = service.createTestTicket(actorId, concertId);
+
+        assertThat(concert.getStatus()).isEqualTo(ConcertStatus.PUBLISHED);
+        assertThat(futureDoors.getStartsAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(response.concertStatus()).isEqualTo("PUBLISHED");
+        assertThat(response.number()).startsWith("TEST-");
+        assertThat(response.qrCode()).startsWith("GNG-TEST-");
+        assertThat(response.ticketId()).isNotNull();
+        verify(timingRepository).save(futureDoors);
+        ArgumentCaptor<Ticket> ticketCaptor = ArgumentCaptor.forClass(Ticket.class);
+        verify(ticketRepository).save(ticketCaptor.capture());
+        assertThat(ticketCaptor.getValue().getConcert()).isSameAs(concert);
+        assertThat(ticketCaptor.getValue().isUsed()).isFalse();
+    }
+
+    @Test
+    void createTestTicketAddsDoorsOpenTimingWhenMissing() {
+        UUID actorId = UUID.randomUUID();
+        UUID concertId = UUID.randomUUID();
+        Concert concert = concert(concertId, ConcertStatus.DRAFT);
+        allowManager(actorId, concertId, user(actorId));
+        when(concertRepository.findForUpdate(concertId)).thenReturn(Optional.of(concert));
+        when(timingRepository.findFirstByConcertIdAndTypeOrderByStartsAtAsc(
+                concertId,
+                TimingType.DOORS_OPEN
+        )).thenReturn(Optional.empty());
+        when(ticketRepository.findByConcertIdAndNumber(eq(concertId), any()))
+                .thenReturn(Optional.empty());
+        when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> {
+            Ticket saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", UUID.randomUUID());
+            return saved;
+        });
+
+        service.createTestTicket(actorId, concertId);
+
+        ArgumentCaptor<ConcertTiming> timingCaptor = ArgumentCaptor.forClass(ConcertTiming.class);
+        verify(timingRepository).save(timingCaptor.capture());
+        ConcertTiming timing = timingCaptor.getValue();
+        assertThat(timing.getType()).isEqualTo(TimingType.DOORS_OPEN);
+        assertThat(timing.getConcert()).isSameAs(concert);
+        assertThat(timing.getStartsAt()).isBeforeOrEqualTo(Instant.now());
     }
 
     private void allowScanning(UUID actorId, UUID concertId, User user) {

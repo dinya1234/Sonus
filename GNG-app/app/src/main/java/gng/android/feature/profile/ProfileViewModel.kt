@@ -36,6 +36,8 @@ data class ProfileUiState(
     val saveError: UiError? = null,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
+    val isUploadingAvatar: Boolean = false,
+    val avatarError: UiError? = null,
 )
 
 @HiltViewModel
@@ -49,10 +51,20 @@ class ProfileViewModel @Inject constructor(
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
+    private var screenShownOnce = false
+
     init {
         val cached = sessionManager.currentUser
         if (cached != null) {
             _state.update { applyProfile(it, cached) }
+        }
+        load()
+    }
+
+    fun onScreenShown() {
+        if (!screenShownOnce) {
+            screenShownOnce = true
+            return
         }
         load()
     }
@@ -150,12 +162,49 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun uploadAvatar(uri: String) {
+        if (_state.value.isUploadingAvatar) return
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingAvatar = true, avatarError = null) }
+            when (val result = repository.uploadAvatar(uri)) {
+                is ApiResult.Success -> _state.update {
+                    applyAvatar(it.copy(isUploadingAvatar = false), result.data)
+                }
+
+                is ApiResult.Error -> _state.update {
+                    it.copy(isUploadingAvatar = false, avatarError = result.error)
+                }
+            }
+        }
+    }
+
+    fun deleteAvatar() {
+        if (_state.value.isUploadingAvatar) return
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingAvatar = true, avatarError = null) }
+            when (val result = repository.deleteAvatar()) {
+                is ApiResult.Success -> _state.update {
+                    applyAvatar(it.copy(isUploadingAvatar = false), result.data)
+                }
+
+                is ApiResult.Error -> _state.update {
+                    it.copy(isUploadingAvatar = false, avatarError = result.error)
+                }
+            }
+        }
+    }
+
     private fun applyProfile(current: ProfileUiState, user: User): ProfileUiState = current.copy(
         profile = user,
         avatarUrl = avatarUrlResolver.resolve(user.avatarUrl),
         firstName = user.firstName,
         lastName = user.lastName,
         phone = user.phone.orEmpty(),
+    )
+
+    private fun applyAvatar(current: ProfileUiState, user: User): ProfileUiState = current.copy(
+        profile = user,
+        avatarUrl = avatarUrlResolver.resolve(user.avatarUrl),
     )
 
     private fun nameError(value: String): UiText? = when {

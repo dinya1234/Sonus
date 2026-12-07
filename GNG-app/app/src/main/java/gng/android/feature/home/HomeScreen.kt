@@ -66,6 +66,7 @@ fun HomeScreen(
     onOpenAdminUsers: () -> Unit,
     onOpenAdminConcerts: () -> Unit,
     onOpenAdminChats: () -> Unit,
+    onOpenProfileEdit: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -144,6 +145,7 @@ fun HomeScreen(
                     user = state.user,
                     onLogoutClick = viewModel::showLogoutDialog,
                     onEmploymentClick = onOpenDashboard,
+                    onEditClick = onOpenProfileEdit,
                 )
 
                 HomeTab.ADMIN -> AdminHubScreen(

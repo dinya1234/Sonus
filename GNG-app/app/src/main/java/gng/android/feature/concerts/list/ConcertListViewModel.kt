@@ -40,9 +40,18 @@ class ConcertListViewModel @Inject constructor(
     val state: StateFlow<ConcertListUiState> = _state.asStateFlow()
 
     private val loadMutex = Mutex()
+    private var screenShownOnce = false
 
     init {
         load(Mode.INITIAL)
+    }
+
+    fun onScreenShown() {
+        if (!screenShownOnce) {
+            screenShownOnce = true
+            return
+        }
+        refresh()
     }
 
     fun refresh() {

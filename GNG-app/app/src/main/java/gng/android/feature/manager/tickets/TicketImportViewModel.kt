@@ -8,6 +8,7 @@ import gng.android.core.error.UiError
 import gng.android.core.network.ApiResult
 import gng.android.core.ui.UiText
 import gng.android.data.repository.ManagerRepository
+import gng.android.domain.TicketFileParser
 import gng.android.domain.TicketImportParser
 import gng.android.domain.model.TicketImportResult
 import gng.android.domain.model.TicketRow
@@ -24,6 +25,7 @@ data class TicketImportUiState(
     val result: TicketImportResult? = null,
     val isImporting: Boolean = false,
     val error: UiError? = null,
+    val loadedFileName: String? = null,
 )
 
 @HiltViewModel
@@ -35,7 +37,38 @@ class TicketImportViewModel @Inject constructor(
     val state: StateFlow<TicketImportUiState> = _state.asStateFlow()
 
     fun onJsonChange(value: String) {
-        _state.update { it.copy(rawJson = value, parseError = null, result = null, error = null) }
+        _state.update {
+            it.copy(
+                rawJson = value,
+                parseError = null,
+                result = null,
+                error = null,
+                loadedFileName = null,
+            )
+        }
+    }
+
+    fun loadFile(fileName: String?, content: String) {
+        when (val parsed = TicketFileParser.parse(fileName, content)) {
+            is TicketFileParser.Result.JsonText -> _state.update {
+                it.copy(
+                    rawJson = parsed.rawJson,
+                    parseError = null,
+                    result = null,
+                    error = null,
+                    loadedFileName = fileName,
+                )
+            }
+
+            TicketFileParser.Result.Empty -> _state.update {
+                it.copy(
+                    parseError = UiText.Res(R.string.manager_tickets_file_empty),
+                    result = null,
+                    error = null,
+                    loadedFileName = fileName,
+                )
+            }
+        }
     }
 
     fun import(concertId: String) {

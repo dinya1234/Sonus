@@ -17,6 +17,7 @@ object Routes {
     const val CONCERT_ACCESS = "concert_access/{$CONCERT_DETAIL_ARG}"
     const val CONCERT_TIMING = "concert_timing/{$CONCERT_DETAIL_ARG}"
     const val CONCERT_TICKETS = "concert_tickets/{$CONCERT_DETAIL_ARG}"
+    const val CONCERT_TEST_TICKET = "concert_test_ticket/{$CONCERT_DETAIL_ARG}"
     const val CONCERT_SCAN = "concert_scan/{$CONCERT_DETAIL_ARG}"
     const val CONCERT_MERCH = "concert_merch/{$CONCERT_DETAIL_ARG}"
     const val CONCERT_RIDER = "concert_rider/{$CONCERT_DETAIL_ARG}"
@@ -36,6 +37,8 @@ object Routes {
     const val CHAT_MESSAGES_ARG = "chatId"
     const val CHAT_MESSAGES = "chat_messages/{$CHAT_MESSAGES_ARG}"
 
+    const val PROFILE_EDIT = "profile_edit"
+
     fun concertDetail(concertId: String): String = "concert_detail/$concertId"
     fun concertEdit(concertId: String): String = "concert_edit/$concertId"
     fun concertManage(concertId: String): String = "concert_manage/$concertId"
@@ -43,6 +46,7 @@ object Routes {
     fun concertAccess(concertId: String): String = "concert_access/$concertId"
     fun concertTiming(concertId: String): String = "concert_timing/$concertId"
     fun concertTickets(concertId: String): String = "concert_tickets/$concertId"
+    fun concertTestTicket(concertId: String): String = "concert_test_ticket/$concertId"
     fun concertScan(concertId: String): String = "concert_scan/$concertId"
     fun concertMerch(concertId: String): String = "concert_merch/$concertId"
     fun concertRider(concertId: String): String = "concert_rider/$concertId"

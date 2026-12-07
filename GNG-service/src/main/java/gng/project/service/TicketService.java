@@ -2,6 +2,7 @@ package gng.project.service;
 
 import gng.project.common.validation.ValidationUtils;
 import gng.project.dto.ticket.ScanTicketRequest;
+import gng.project.dto.ticket.TestTicketResponse;
 import gng.project.dto.ticket.TicketImportItem;
 import gng.project.dto.ticket.TicketImportRequest;
 import gng.project.dto.ticket.TicketImportResponse;
@@ -25,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -170,5 +172,64 @@ public class TicketService {
 
         ticketRepository.saveAll(toSave);
         return new TicketImportResponse(concertId, toSave.size(), skipped);
+    }
+
+    @Transactional
+    public TestTicketResponse createTestTicket(UUID actorId, UUID concertId) {
+        accessService.requireManagerOfConcert(actorId, concertId);
+        Concert concert = accessService.requireConcertForUpdate(concertId);
+
+        Instant now = Instant.now();
+        concert.setStatus(ConcertStatus.PUBLISHED);
+
+        ConcertTiming doorsOpen = timingRepository
+                .findFirstByConcertIdAndTypeOrderByStartsAtAsc(concertId, TimingType.DOORS_OPEN)
+                .orElseGet(() -> {
+                    ConcertTiming timing = new ConcertTiming();
+                    timing.setConcert(concert);
+                    timing.setTitle("Открытие входа (тест)");
+                    timing.setType(TimingType.DOORS_OPEN);
+                    timing.setSortOrder(0);
+                    return timing;
+                });
+        if (doorsOpen.getStartsAt() == null || doorsOpen.getStartsAt().isAfter(now)) {
+            doorsOpen.setStartsAt(now.minusSeconds(60));
+        }
+        timingRepository.save(doorsOpen);
+
+        String suffix = UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+                .substring(0, 12)
+                .toUpperCase(Locale.ROOT);
+        String number = uniqueCode(concertId, "TEST-" + suffix);
+        String qrCode = uniqueCode(concertId, "GNG-TEST-" + suffix);
+
+        Ticket ticket = new Ticket();
+        ticket.setConcert(concert);
+        ticket.setNumber(number);
+        ticket.setQrCode(qrCode);
+        ticket.setUsed(false);
+        ticketRepository.save(ticket);
+
+        return new TestTicketResponse(
+                concertId,
+                ticket.getId(),
+                number,
+                qrCode,
+                concert.getTitle(),
+                concert.getStatus().name(),
+                doorsOpen.getStartsAt()
+        );
+    }
+
+    private String uniqueCode(UUID concertId, String candidate) {
+        String code = candidate;
+        int attempt = 0;
+        while (ticketRepository.findByConcertIdAndNumber(concertId, code).isPresent()) {
+            attempt++;
+            code = candidate + "-" + attempt;
+        }
+        return code;
     }
 }

@@ -36,6 +36,7 @@ import gng.android.data.remote.dto.SellMerchRequestDto
 import gng.android.data.remote.dto.SendMessageRequestDto
 import gng.android.data.remote.dto.TicketImportRequestDto
 import gng.android.data.remote.dto.TicketImportResponseDto
+import gng.android.data.remote.dto.TestTicketResponseDto
 import gng.android.data.remote.dto.TicketScanResponseDto
 import gng.android.data.remote.dto.TimingRequestDto
 import gng.android.data.remote.dto.TimingResponseDto
@@ -193,6 +194,9 @@ interface GngApi {
         @Path("concertId") concertId: String,
         @Body body: TicketImportRequestDto,
     ): TicketImportResponseDto
+
+    @POST("manager/concerts/{concertId}/tickets/test")
+    suspend fun createTestTicket(@Path("concertId") concertId: String): TestTicketResponseDto
 
     @GET("manager/concerts/{concertId}/access-list")
     suspend fun getManagerAccessList(
