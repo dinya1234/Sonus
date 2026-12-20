@@ -395,6 +395,9 @@ interface GngApi {
         @Body body: BooleanFlagRequest,
     ): UserResponseDto
 
+    @DELETE("admin/users/{userId}")
+    suspend fun deleteAdminUser(@Path("userId") userId: String): Response<Unit>
+
     @GET("admin/concerts")
     suspend fun getAdminConcerts(
         @Query("page") page: Int = 0,

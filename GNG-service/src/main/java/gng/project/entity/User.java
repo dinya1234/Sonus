@@ -38,6 +38,9 @@ public class User extends BaseEntity {
     @Column(name = "is_blocked", nullable = false)
     private boolean blocked;
 
+    @Column(name = "is_deleted", nullable = false)
+    private boolean deleted;
+
     public String getEmail() {
         return email;
     }
@@ -116,5 +119,13 @@ public class User extends BaseEntity {
 
     public void setBlocked(boolean blocked) {
         this.blocked = blocked;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
     }
 }

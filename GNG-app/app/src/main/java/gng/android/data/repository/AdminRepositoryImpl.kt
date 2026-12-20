@@ -57,6 +57,12 @@ class AdminRepositoryImpl @Inject constructor(
             api.setBlocked(userId, BooleanFlagRequest(value)).toDomain()
         }
 
+    override suspend fun deleteUser(userId: String): ApiResult<Unit> =
+        safeApiCall(errorMapper) {
+            api.deleteAdminUser(userId)
+            Unit
+        }
+
     override suspend fun getConcerts(page: Int, size: Int): ApiResult<ConcertPage> =
         safeApiCall(errorMapper) {
             api.getAdminConcerts(page = page, size = size).toConcertPage()

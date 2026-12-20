@@ -157,6 +157,7 @@ class ScannerViewModelTest {
             viewModel.state.value.actionError?.code,
         )
 
+        viewModel.dismissCameraOverlay()
         viewModel.onQrScanned("CLOSED")
         advanceUntilIdle()
         assertEquals(
@@ -164,6 +165,7 @@ class ScannerViewModelTest {
             viewModel.state.value.actionError?.message,
         )
 
+        viewModel.dismissCameraOverlay()
         viewModel.onQrScanned("ALIEN")
         advanceUntilIdle()
         assertEquals(

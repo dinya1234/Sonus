@@ -43,7 +43,10 @@ class ProfileViewModelTest {
         assertEquals("u1", state.profile?.id)
         assertEquals("Иван", state.firstName)
         assertEquals("123", state.phone)
-        assertEquals("http://10.0.2.2:8080/api/v1/users/u1/avatar", state.avatarUrl)
+        assertTrue(
+            state.avatarUrl?.startsWith("http://10.0.2.2:8080/api/v1/users/u1/avatar?") == true,
+        )
+        assertTrue(state.avatarUrl?.contains("v=") == true)
         assertEquals(listOf("e1"), state.employments.map { it.id })
     }
 

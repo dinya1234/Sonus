@@ -30,6 +30,7 @@ data class AdminUsersUiState(
     val actionError: UiError? = null,
     val message: UiText? = null,
     val pendingBlockUser: User? = null,
+    val pendingDeleteUser: User? = null,
     val showCreateDialog: Boolean = false,
     val isCreating: Boolean = false,
     val createEmail: String = "",
@@ -113,6 +114,49 @@ class AdminUsersViewModel @Inject constructor(
             return
         }
         setBlocked(user.id, !user.isBlocked)
+    }
+
+    fun requestDelete(user: User) {
+        if (_state.value.isSaving) return
+        _state.update { it.copy(pendingDeleteUser = user, actionError = null, message = null) }
+    }
+
+    fun dismissDeleteDialog() {
+        _state.update { it.copy(pendingDeleteUser = null) }
+    }
+
+    fun confirmDelete() {
+        val user = _state.value.pendingDeleteUser ?: return
+        _state.update { it.copy(pendingDeleteUser = null) }
+        if (user.id == _state.value.currentUserId) {
+            _state.update {
+                it.copy(
+                    actionError = UiError(
+                        kind = ErrorKind.FORBIDDEN,
+                        message = UiText.Res(R.string.admin_self_delete_denied),
+                    ),
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true, actionError = null, message = null) }
+            when (val result = repository.deleteUser(user.id)) {
+                is ApiResult.Success -> _state.update { current ->
+                    val users = current.users.filterNot { it.id == user.id }
+                    current.copy(
+                        users = users,
+                        visibleUsers = filter(users, current.query),
+                        isSaving = false,
+                        message = UiText.Res(R.string.admin_user_deleted),
+                    )
+                }
+
+                is ApiResult.Error -> _state.update {
+                    it.copy(isSaving = false, actionError = result.error)
+                }
+            }
+        }
     }
 
     fun consumeMessage() {

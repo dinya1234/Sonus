@@ -23,6 +23,8 @@ interface AdminRepository {
 
     suspend fun setBlocked(userId: String, value: Boolean): ApiResult<User>
 
+    suspend fun deleteUser(userId: String): ApiResult<Unit>
+
     suspend fun getConcerts(page: Int, size: Int): ApiResult<ConcertPage>
 
     suspend fun deleteConcert(concertId: String): ApiResult<Unit>

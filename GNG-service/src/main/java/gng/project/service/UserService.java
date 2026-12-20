@@ -62,6 +62,7 @@ public class UserService {
         accessService.requireAdmin(actorId);
         return userRepository.findAllByOrderByLastNameAscFirstNameAsc()
                 .stream()
+                .filter(user -> !user.isDeleted())
                 .map(UserResponse::from)
                 .toList();
     }
@@ -209,6 +210,9 @@ public class UserService {
         accessService.requireAdmin(actorId);
         UUID safeTargetUserId = ValidationUtils.requireField(targetUserId, "ID пользователя");
         User target = accessService.requireUser(safeTargetUserId);
+        if (target.isDeleted()) {
+            throw new ConflictException("USER_DELETED", "Пользователь удалён");
+        }
         target.setManager(value);
         return UserResponse.from(target);
     }
@@ -221,11 +225,47 @@ public class UserService {
             throw new ConflictException("CANNOT_BLOCK_SELF", "Нельзя заблокировать самого себя");
         }
         User target = accessService.requireUser(safeTargetUserId);
+        if (target.isDeleted()) {
+            throw new ConflictException("USER_DELETED", "Пользователь удалён");
+        }
         target.setBlocked(value);
         if (value) {
                                     presenceService.markOffline(safeTargetUserId);
         }
         return UserResponse.from(target);
+    }
+
+    @Transactional
+    public void deleteUser(UUID actorId, UUID targetUserId) {
+        accessService.requireAdmin(actorId);
+        UUID safeTargetUserId = ValidationUtils.requireField(targetUserId, "ID пользователя");
+        if (actorId.equals(safeTargetUserId)) {
+            throw new ConflictException("CANNOT_DELETE_SELF", "Нельзя удалить самого себя");
+        }
+        User target = accessService.requireUser(safeTargetUserId);
+        if (target.isAdmin()) {
+            throw new ConflictException("CANNOT_DELETE_ADMIN", "Нельзя удалить администратора");
+        }
+        if (target.isDeleted()) {
+            throw new ConflictException("USER_ALREADY_DELETED", "Пользователь уже удалён");
+        }
+
+        String avatarKey = target.getAvatarKey();
+        target.setDeleted(true);
+        target.setBlocked(true);
+        target.setManager(false);
+        target.setEmail("deleted-" + safeTargetUserId + "@invalid.local");
+        target.setFirstName("Удалён");
+        target.setLastName("пользователь");
+        target.setPhone(null);
+        target.setAvatarKey(null);
+        target.setAvatarUrl(null);
+        target.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        presenceService.markOffline(safeTargetUserId);
+
+        if (avatarKey != null && !avatarKey.isBlank()) {
+            deleteFilesAfterCommit(List.of(avatarKey));
+        }
     }
 
     private void deleteFilesAfterCommit(List<String> keys) {

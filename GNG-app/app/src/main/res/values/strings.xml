@@ -294,6 +294,8 @@
     <string name="merch_idempotency_reused">Повтор запроса с тем же ключом и другой корзиной</string>
     <string name="merch_import_title">Импорт мерча из файла</string>
     <string name="merch_import_pick_file">Загрузить файл мерча (CSV/TXT/JSON)</string>
+    <string name="merch_import_pick_file_short">Загрузить файл</string>
+    <string name="merch_item_add_confirm">Добавить позицию</string>
     <string name="merch_import_loading">Загружаем файл...</string>
     <string name="merch_import_file_loaded">Файл: %1$s</string>
     <string name="merch_import_file_error">Не удалось прочитать файл</string>
@@ -394,6 +396,14 @@
     <string name="admin_user_manager_updated">Флаг менеджера обновлён</string>
     <string name="admin_user_block_updated">Статус блокировки обновлён</string>
     <string name="admin_self_block_denied">Нельзя заблокировать себя</string>
+    <string name="admin_user_delete">Удалить</string>
+    <string name="admin_user_delete_title">Удалить пользователя?</string>
+    <string name="admin_user_delete_message">Пользователь %1$s будет удалён и больше не сможет войти в приложение.</string>
+    <string name="admin_user_delete_confirm">Удалить</string>
+    <string name="admin_user_deleted">Пользователь удалён</string>
+    <string name="admin_self_delete_denied">Нельзя удалить себя</string>
+    <string name="a11y_delete_user">Удалить пользователя %1$s</string>
+    <string name="a11y_more_actions">Дополнительные действия</string>
     <string name="admin_user_create">Создать пользователя</string>
     <string name="admin_user_create_title">Новый пользователь</string>
     <string name="admin_user_create_hint">После создания передайте пользователю email и пароль для входа.</string>
@@ -451,6 +461,7 @@
     <string name="chats_unread">Непрочитанных: %1$d</string>
     <string name="chats_no_messages">Сообщений пока нет</string>
     <string name="chats_last_message">Последнее: %1$s</string>
+    <string name="chats_last_message_from">%1$s: %2$s</string>
     <string name="chats_member_count">Участников: %1$d</string>
     <string name="chats_online">онлайн</string>
     <string name="chats_offline">не в сети</string>
@@ -506,6 +517,7 @@
     <string name="message_attachment_open">Открыть вложение</string>
     <string name="message_attachment_remove">Удалить вложение</string>
     <string name="message_attach">Прикрепить файл</string>
+    <string name="message_attachment_only">Вложение</string>
     <string name="message_attachment_too_large">Файл слишком большой</string>
     <string name="message_attachment_error">Не удалось прочитать файл</string>
     <string name="message_send_error">Не удалось отправить сообщение</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -351,6 +353,7 @@ private fun ManageMode(state: MerchUiState, viewModel: MerchViewModel) {
     val scope = rememberCoroutineScope()
     var readingFile by remember { mutableStateOf(false) }
     var fileError by remember { mutableStateOf(false) }
+    var showEditor by remember { mutableStateOf(false) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -387,24 +390,45 @@ private fun ManageMode(state: MerchUiState, viewModel: MerchViewModel) {
     }
 
     Text(
-        stringResource(R.string.merch_import_title),
+        stringResource(R.string.merch_mode_manage),
         style = MaterialTheme.typography.titleMedium,
     )
-    Spacer(Modifier.height(8.dp))
-    OutlinedButton(
-        onClick = { filePicker.launch("*/*") },
-        enabled = !readingFile && !state.isImporting,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-    ) {
-        Text(
-            stringResource(
-                if (readingFile || state.isImporting) R.string.merch_import_loading
-                else R.string.merch_import_pick_file,
-            ),
-        )
+    Spacer(Modifier.height(12.dp))
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = {
+                showEditor = true
+                viewModel.clearItemForm()
+            },
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.merch_item_add))
+        }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(
+            onClick = { filePicker.launch("*/*") },
+            enabled = !readingFile && !state.isImporting,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp),
+        ) {
+            Text(
+                stringResource(
+                    if (readingFile || state.isImporting) R.string.merch_import_loading
+                    else R.string.merch_import_pick_file_short,
+                ),
+            )
+        }
     }
+
+    Spacer(Modifier.height(12.dp))
+    Text(
+        stringResource(R.string.merch_import_title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
     if (fileError) {
         Spacer(Modifier.height(8.dp))
         Text(
@@ -434,64 +458,82 @@ private fun ManageMode(state: MerchUiState, viewModel: MerchViewModel) {
         ErrorBanner(error = error)
     }
 
-    Spacer(Modifier.height(20.dp))
-    Text(
-        stringResource(
-            if (state.editingId == null) R.string.merch_item_add else R.string.merch_item_edit,
-        ),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    OutlinedTextField(
-        value = state.itemName,
-        onValueChange = viewModel::onItemNameChange,
-        label = { Text(stringResource(R.string.merch_field_name)) },
-        isError = state.nameError != null,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    FieldError(state.nameError)
-    OutlinedTextField(
-        value = state.itemDescription,
-        onValueChange = viewModel::onItemDescriptionChange,
-        label = { Text(stringResource(R.string.merch_field_description)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = state.itemPrice,
-        onValueChange = viewModel::onItemPriceChange,
-        label = { Text(stringResource(R.string.merch_field_price)) },
-        isError = state.priceError != null,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    FieldError(state.priceError)
-    OutlinedTextField(
-        value = state.itemQuantity,
-        onValueChange = viewModel::onItemQuantityChange,
-        label = { Text(stringResource(R.string.merch_field_quantity)) },
-        isError = state.quantityError != null,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    FieldError(state.quantityError)
-    OutlinedTextField(
-        value = state.itemImageUrl,
-        onValueChange = viewModel::onItemImageUrlChange,
-        label = { Text(stringResource(R.string.merch_field_image_url)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(8.dp))
-    Row {
-        Button(
-            onClick = viewModel::saveItem,
-            enabled = !state.isSaving,
-            modifier = Modifier.heightIn(min = 48.dp),
+    LaunchedEffect(state.editingId) {
+        if (state.editingId != null) showEditor = true
+    }
+
+    if (showEditor) {
+        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.manager_save))
+            Text(
+                stringResource(
+                    if (state.editingId == null) R.string.merch_item_add else R.string.merch_item_edit,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = {
+                showEditor = false
+                viewModel.clearItemForm()
+            }) {
+                Text(stringResource(R.string.common_cancel))
+            }
         }
-        Spacer(Modifier.padding(8.dp))
-        OutlinedButton(
-            onClick = viewModel::clearItemForm,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.common_cancel))
+        OutlinedTextField(
+            value = state.itemName,
+            onValueChange = viewModel::onItemNameChange,
+            label = { Text(stringResource(R.string.merch_field_name)) },
+            isError = state.nameError != null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FieldError(state.nameError)
+        OutlinedTextField(
+            value = state.itemDescription,
+            onValueChange = viewModel::onItemDescriptionChange,
+            label = { Text(stringResource(R.string.merch_field_description)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = state.itemPrice,
+            onValueChange = viewModel::onItemPriceChange,
+            label = { Text(stringResource(R.string.merch_field_price)) },
+            isError = state.priceError != null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FieldError(state.priceError)
+        OutlinedTextField(
+            value = state.itemQuantity,
+            onValueChange = viewModel::onItemQuantityChange,
+            label = { Text(stringResource(R.string.merch_field_quantity)) },
+            isError = state.quantityError != null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FieldError(state.quantityError)
+        OutlinedTextField(
+            value = state.itemImageUrl,
+            onValueChange = viewModel::onItemImageUrlChange,
+            label = { Text(stringResource(R.string.merch_field_image_url)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = viewModel::saveItem,
+                enabled = !state.isSaving,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (state.editingId == null) R.string.merch_item_add_confirm
+                        else R.string.manager_save,
+                    ),
+                )
+            }
         }
     }
 

@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -397,39 +400,58 @@ private fun MessageBubble(
     }
     val editLabel = stringResource(R.string.a11y_edit_message, author)
     val deleteLabel = stringResource(R.string.a11y_delete_message, author)
+    val bubbleColor = if (isMine) Color(0xFF3A3A3A) else Color(0xFF2B2B2B)
+    val bubbleShape = RoundedCornerShape(
+        topStart = 18.dp,
+        topEnd = 18.dp,
+        bottomStart = if (isMine) 18.dp else 4.dp,
+        bottomEnd = if (isMine) 4.dp else 18.dp,
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
     ) {
-        Card(modifier = Modifier.fillMaxWidth(0.85f)) {
-            Column(modifier = Modifier.padding(12.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(0.82f),
+            shape = bubbleShape,
+            colors = CardDefaults.cardColors(containerColor = bubbleColor),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (isMine) {
-                            stringResource(R.string.chat_message_you)
-                        } else {
-                            message.sender.fullName
-                        },
+                        text = author,
                         style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = ConcertFormatter.formatDateTime(message.createdAt),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(text = message.text, style = MaterialTheme.typography.bodyMedium)
+                if (message.text.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = message.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 if (message.editedAt != null) {
                     Text(
                         text = stringResource(R.string.message_edited),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (message.attachments.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
                 }
                 message.attachments.forEach { attachment ->
                     val openLabel = stringResource(
@@ -460,7 +482,7 @@ private fun MessageBubble(
                     )
                 }
                 if (isMine) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(
                             onClick = onEdit,
                             modifier = Modifier
@@ -469,7 +491,6 @@ private fun MessageBubble(
                         ) {
                             Text(stringResource(R.string.message_edit))
                         }
-                        Spacer(Modifier.width(8.dp))
                         TextButton(
                             onClick = onDelete,
                             modifier = Modifier

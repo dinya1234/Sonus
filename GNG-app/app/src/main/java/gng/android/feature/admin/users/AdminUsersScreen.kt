@@ -129,6 +129,7 @@ fun AdminUsersScreen(
                                 viewModel.setManager(user.id, !user.isManager)
                             },
                             onBlockToggle = { viewModel.requestBlockToggle(user) },
+                            onDelete = { viewModel.requestDelete(user) },
                         )
                         Spacer(Modifier.height(12.dp))
                     }
@@ -266,6 +267,33 @@ fun AdminUsersScreen(
             },
         )
     }
+
+    state.pendingDeleteUser?.let { user ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissDeleteDialog,
+            title = { Text(stringResource(R.string.admin_user_delete_title)) },
+            text = {
+                Text(stringResource(R.string.admin_user_delete_message, user.fullName))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::confirmDelete,
+                    enabled = !state.isSaving,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.admin_user_delete_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissDeleteDialog,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -275,6 +303,7 @@ private fun AdminUserRow(
     enabled: Boolean,
     onManagerToggle: () -> Unit,
     onBlockToggle: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -348,6 +377,7 @@ private fun AdminUserRow(
                     enabled = enabled,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .padding(end = 8.dp)
                         .semantics { contentDescription = blockLabel },
                 ) {
                     Text(
@@ -356,6 +386,16 @@ private fun AdminUserRow(
                             else R.string.admin_user_block,
                         ),
                     )
+                }
+                val deleteLabel = stringResource(R.string.a11y_delete_user, name)
+                OutlinedButton(
+                    onClick = onDelete,
+                    enabled = enabled && !isCurrentUser && !user.isAdmin,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = deleteLabel },
+                ) {
+                    Text(stringResource(R.string.admin_user_delete))
                 }
             }
         }

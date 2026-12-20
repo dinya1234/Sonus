@@ -18,11 +18,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -342,12 +348,20 @@ private fun ChatCard(
     val renameLabel = stringResource(R.string.a11y_edit, title)
     val deleteLabel = stringResource(R.string.a11y_delete, title)
     val participantsLabel = stringResource(R.string.a11y_manage_participants, title)
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Card(modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = openLabel, onClick = onOpen),
+                    .weight(1f)
+                    .clickable(onClickLabel = openLabel, onClick = onOpen)
+                    .padding(end = 8.dp),
             ) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
@@ -363,8 +377,16 @@ private fun ChatCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 chat.lastMessage?.let { message ->
+                    Spacer(Modifier.height(8.dp))
+                    val preview = message.text.ifBlank {
+                        stringResource(R.string.message_attachment_only)
+                    }
                     Text(
-                        text = stringResource(R.string.chats_last_message, message.text),
+                        text = stringResource(
+                            R.string.chats_last_message_from,
+                            message.sender.fullName,
+                            preview,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -375,6 +397,7 @@ private fun ChatCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 chat.updatedAt?.let { updatedAt ->
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = ConcertFormatter.formatDateTime(updatedAt),
                         style = MaterialTheme.typography.labelSmall,
@@ -382,35 +405,45 @@ private fun ChatCard(
                     )
                 }
             }
+
             if (canManage) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    TextButton(
-                        onClick = onRename,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .semantics { contentDescription = renameLabel },
-                    ) {
-                        Text(stringResource(R.string.chat_rename))
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.a11y_more_actions),
+                        )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    TextButton(
-                        onClick = onDelete,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .semantics { contentDescription = deleteLabel },
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
                     ) {
-                        Text(stringResource(R.string.chat_delete))
-                    }
-                    if (chat.type == "GROUP") {
-                        Spacer(Modifier.width(8.dp))
-                        TextButton(
-                            onClick = onManageParticipants,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .semantics { contentDescription = participantsLabel },
-                        ) {
-                            Text(stringResource(R.string.chat_participants))
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_rename)) },
+                            onClick = {
+                                menuExpanded = false
+                                onRename()
+                            },
+                            modifier = Modifier.semantics { contentDescription = renameLabel },
+                        )
+                        if (chat.type == "GROUP") {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_participants)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onManageParticipants()
+                                },
+                                modifier = Modifier.semantics { contentDescription = participantsLabel },
+                            )
                         }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_delete)) },
+                            onClick = {
+                                menuExpanded = false
+                                onDelete()
+                            },
+                            modifier = Modifier.semantics { contentDescription = deleteLabel },
+                        )
                     }
                 }
             }
