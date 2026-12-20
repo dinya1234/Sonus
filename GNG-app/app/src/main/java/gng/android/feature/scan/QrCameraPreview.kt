@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -35,6 +36,7 @@ fun QrCameraPreview(
     onCode: (String) -> Unit,
     onError: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -56,6 +58,7 @@ fun QrCameraPreview(
         )
     }
     val cameraProvider = remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    val enabledState = rememberUpdatedState(enabled)
 
     val previewLabel = stringResource(R.string.a11y_camera_preview)
     AndroidView(
@@ -77,7 +80,7 @@ fun QrCameraPreview(
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             analysis.setAnalyzer(ContextCompat.getMainExecutor(context)) { image ->
-                analyzeFrame(image, barcodeScanner) { code ->
+                analyzeFrame(image, barcodeScanner, enabledProvider = { enabledState.value }) { code ->
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastEmission >= SCAN_DEBOUNCE_MS) {
                         lastEmission = now
@@ -108,17 +111,20 @@ fun QrCameraPreview(
 private fun analyzeFrame(
     image: ImageProxy,
     scanner: BarcodeScanner,
+    enabledProvider: () -> Boolean,
     onCode: (String) -> Unit,
 ) {
     val mediaImage = image.image
-    if (mediaImage == null) {
+    if (mediaImage == null || !enabledProvider()) {
         image.close()
         return
     }
     val inputImage = InputImage.fromMediaImage(mediaImage, image.imageInfo.rotationDegrees)
     scanner.process(inputImage)
         .addOnSuccessListener { barcodes ->
-            barcodes.firstOrNull()?.rawValue?.trim()?.takeIf { it.isNotEmpty() }?.let(onCode)
+            if (enabledProvider()) {
+                barcodes.firstOrNull()?.rawValue?.trim()?.takeIf { it.isNotEmpty() }?.let(onCode)
+            }
         }
         .addOnCompleteListener { image.close() }
 }

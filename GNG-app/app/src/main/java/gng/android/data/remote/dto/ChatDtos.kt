@@ -60,7 +60,7 @@ data class MessageResponseDto(
     val id: String,
     val chatId: String,
     val sender: UserSummaryDto,
-    val text: String,
+    val text: String? = null,
     val attachments: List<AttachmentResponseDto> = emptyList(),
     val editedAt: String? = null,
     val createdAt: String,

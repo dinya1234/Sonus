@@ -17,6 +17,7 @@ import gng.android.domain.model.MerchItem
 import gng.android.domain.model.MerchOperation
 import gng.android.domain.model.MerchPendingSale
 import gng.android.domain.model.MerchStats
+import gng.android.domain.MerchFileParser
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +52,10 @@ data class MerchUiState(
     val error: UiError? = null,
     val actionError: UiError? = null,
     val message: UiText? = null,
+    val isImporting: Boolean = false,
+    val importMessage: UiText? = null,
+    val importError: UiError? = null,
+    val loadedImportFileName: String? = null,
 )
 
 @HiltViewModel
@@ -335,6 +340,74 @@ class MerchViewModel @Inject constructor(
                 is ApiResult.Error -> if (next.error == null) next = next.copy(error = statsResult.error)
             }
             next
+        }
+    }
+
+    fun importItems(fileName: String?, content: String) {
+        val id = concertId ?: return
+        if (_state.value.isImporting) return
+        when (val parsed = MerchFileParser.parse(fileName, content)) {
+            MerchFileParser.Result.Empty -> _state.update {
+                it.copy(
+                    importError = null,
+                    importMessage = UiText.Res(R.string.merch_import_empty),
+                    loadedImportFileName = fileName,
+                )
+            }
+
+            MerchFileParser.Result.Invalid -> _state.update {
+                it.copy(
+                    importError = null,
+                    importMessage = UiText.Res(R.string.merch_import_invalid),
+                    loadedImportFileName = fileName,
+                )
+            }
+
+            is MerchFileParser.Result.Valid -> {
+                viewModelScope.launch {
+                    _state.update {
+                        it.copy(
+                            isImporting = true,
+                            importError = null,
+                            importMessage = null,
+                            loadedImportFileName = fileName,
+                        )
+                    }
+                    var created = 0
+                    var failed: UiError? = null
+                    for (item in parsed.items) {
+                        when (val result = merchRepository.createItem(
+                            concertId = id,
+                            name = item.name,
+                            description = item.description,
+                            price = item.price,
+                            availableQuantity = item.availableQuantity,
+                            imageUrl = item.imageUrl,
+                        )) {
+                            is ApiResult.Success -> created++
+                            is ApiResult.Error -> {
+                                failed = result.error
+                                break
+                            }
+                        }
+                    }
+                    _state.update {
+                        it.copy(
+                            isImporting = false,
+                            importError = failed?.let(::merchError),
+                            importMessage = when {
+                                failed == null -> UiText.Res(R.string.merch_import_result, listOf(created))
+                                created > 0 -> UiText.Res(
+                                    R.string.merch_import_partial,
+                                    listOf(created, parsed.items.size - created),
+                                )
+                                else -> null
+                            },
+                        )
+                    }
+                    reloadManageData(id)
+                }
+            }
         }
     }
 

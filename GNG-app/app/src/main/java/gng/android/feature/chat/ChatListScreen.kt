@@ -131,6 +131,7 @@ fun ChatListScreen(
                     ChatSearchMode.CHATS -> items(state.chats, key = { it.id }) { chat ->
                         ChatCard(
                             chat = chat,
+                            canManage = state.canManageChats,
                             onOpen = { onOpenChat(chat.id) },
                             onRename = { viewModel.requestRename(chat) },
                             onDelete = { viewModel.requestDelete(chat) },
@@ -328,6 +329,7 @@ private fun SearchControls(
 @Composable
 private fun ChatCard(
     chat: ChatSummary,
+    canManage: Boolean,
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -380,33 +382,35 @@ private fun ChatCard(
                     )
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                TextButton(
-                    onClick = onRename,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = renameLabel },
-                ) {
-                    Text(stringResource(R.string.chat_rename))
-                }
-                Spacer(Modifier.width(8.dp))
-                TextButton(
-                    onClick = onDelete,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = deleteLabel },
-                ) {
-                    Text(stringResource(R.string.chat_delete))
-                }
-                if (chat.type == "GROUP") {
-                    Spacer(Modifier.width(8.dp))
+            if (canManage) {
+                Row(modifier = Modifier.fillMaxWidth()) {
                     TextButton(
-                        onClick = onManageParticipants,
+                        onClick = onRename,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .semantics { contentDescription = participantsLabel },
+                            .semantics { contentDescription = renameLabel },
                     ) {
-                        Text(stringResource(R.string.chat_participants))
+                        Text(stringResource(R.string.chat_rename))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(
+                        onClick = onDelete,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = deleteLabel },
+                    ) {
+                        Text(stringResource(R.string.chat_delete))
+                    }
+                    if (chat.type == "GROUP") {
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(
+                            onClick = onManageParticipants,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = participantsLabel },
+                        ) {
+                            Text(stringResource(R.string.chat_participants))
+                        }
                     }
                 }
             }

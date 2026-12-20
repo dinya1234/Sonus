@@ -43,7 +43,7 @@ public class ChatAccessService {
     public ChatAccess requireMember(UUID userId, UUID chatId) {
         User actor = concertAccessService.requireActiveUser(userId);
         if (!actor.isAdmin() && !chatMemberRepository.existsByChatIdAndUserId(chatId, userId)) {
-            throw new ForbiddenException("NOT_CHAT_MEMBER", "Вы не участник чата");
+            throw new ForbiddenException("NOT_CHAT_MEMBER", "Вы не являетесь участником чата");
         }
         return new ChatAccess(actor, requireChat(chatId));
     }
@@ -80,21 +80,12 @@ public class ChatAccessService {
     }
 
     private void requireGroupManager(User actor, ChatRoom chat) {
-        if (actor.isAdmin()) {
+        if (actor.isAdmin() || actor.isManager()) {
             return;
         }
-        if (chat.getConcert() != null) {
-            concertAccessService.requireManagerOfConcert(
-                    actor.getId(),
-                    chat.getConcert().getId()
-            );
-            return;
-        }
-        if (!actor.isManager()) {
-            throw new ForbiddenException(
-                    "MANAGER_REQUIRED",
-                    "Действие доступно только менеджеру или администратору"
-            );
-        }
+        throw new ForbiddenException(
+                "MANAGER_REQUIRED",
+                "Управлять чатом может только менеджер или главный админ"
+        );
     }
 }

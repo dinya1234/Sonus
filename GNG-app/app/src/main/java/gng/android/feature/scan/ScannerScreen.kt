@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -171,22 +172,37 @@ fun ScannerScreen(
 
     if (cameraVisible) {
         Dialog(
-            onDismissRequest = { cameraVisible = false },
+            onDismissRequest = {
+                viewModel.dismissCameraOverlay()
+                cameraVisible = false
+            },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Box(Modifier.fillMaxSize()) {
+                val overlay = state.cameraOverlay
+                var scanEnabled by remember { mutableStateOf(true) }
+                LaunchedEffect(overlay, state.isChecking) {
+                    if (overlay != null || state.isChecking) {
+                        scanEnabled = false
+                    } else {
+                        kotlinx.coroutines.delay(SCAN_RESUME_DELAY_MS)
+                        scanEnabled = true
+                    }
+                }
                 QrCameraPreview(
-                    onCode = { code ->
-                        cameraVisible = false
-                        viewModel.onQrScanned(code)
-                    },
+                    onCode = { code -> viewModel.onQrScanned(code) },
                     onError = {
-                        cameraVisible = false
                         viewModel.onCameraError()
+                        viewModel.dismissCameraOverlay()
+                        cameraVisible = false
                     },
+                    enabled = scanEnabled && overlay == null && !state.isChecking,
                 )
                 IconButton(
-                    onClick = { cameraVisible = false },
+                    onClick = {
+                        viewModel.dismissCameraOverlay()
+                        cameraVisible = false
+                    },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
@@ -197,10 +213,22 @@ fun ScannerScreen(
                         contentDescription = stringResource(R.string.common_cancel),
                     )
                 }
+
+                if (overlay != null) {
+                    CameraScanOverlayCard(
+                        overlay = overlay,
+                        onDismiss = { viewModel.dismissCameraOverlay() },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp),
+                    )
+                }
             }
         }
     }
 }
+
+private const val SCAN_RESUME_DELAY_MS = 2_000L
 
 @Composable
 private fun TicketsMode(
@@ -348,6 +376,93 @@ private fun TimingMode(state: ScannerUiState) {
                     stringResource(R.string.manager_timing_meta, entry.type, entry.sortOrder),
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CameraScanOverlayCard(
+    overlay: CameraScanOverlay,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scan = overlay.result
+    val alreadyUsed = scan?.used == true ||
+        overlay.error?.code == ScannerViewModel.CODE_TICKET_ALREADY_USED
+    val isSuccess = scan != null && !scan.used
+    val containerColor = when {
+        isSuccess -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.errorContainer
+    }
+    val contentColor = when {
+        isSuccess -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onErrorContainer
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(
+                    when {
+                        isSuccess -> R.string.scanner_ticket_accepted
+                        alreadyUsed -> R.string.scanner_ticket_used
+                        else -> R.string.scanner_ticket_error
+                    },
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(
+                    R.string.scanner_ticket_number,
+                    scan?.number ?: overlay.code,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor,
+            )
+            Text(
+                text = stringResource(R.string.scanner_ticket_code, overlay.code),
+                style = MaterialTheme.typography.bodySmall,
+                color = contentColor,
+            )
+            if (scan == null && overlay.error?.message != null && !alreadyUsed) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = overlay.error.message.asString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = contentColor,
+                )
+            }
+            val scannedAt = scan?.usedAt ?: overlay.scannedAt
+            if (!scannedAt.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        R.string.scanner_ticket_scanned_at,
+                        ConcertFormatter.formatDateTime(scannedAt),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor,
+                )
+            }
+            if (scan?.scannedBy != null) {
+                Text(
+                    text = stringResource(R.string.scanner_scanned_by, scan.scannedBy.fullName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.scanner_next))
             }
         }
     }

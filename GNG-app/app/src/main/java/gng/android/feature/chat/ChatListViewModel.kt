@@ -50,6 +50,7 @@ data class ChatListUiState(
     val renameText: String = "",
     val showCreateDialog: Boolean = false,
     val canCreateGroup: Boolean = false,
+    val canManageChats: Boolean = false,
     val createType: String = "DIRECT",
     val createTitle: String = "",
     val createDescription: String = "",
@@ -103,7 +104,8 @@ class ChatListViewModel @Inject constructor(
 
     init {
         val user = sessionManager.currentUser
-        _state.update { it.copy(canCreateGroup = user?.isAdmin == true || user?.isManager == true) }
+        val canManage = user?.isAdmin == true || user?.isManager == true
+        _state.update { it.copy(canCreateGroup = canManage, canManageChats = canManage) }
         load(ChatSearchMode.CHATS, LoadMode.INITIAL, generation)
         collectEvents()
     }

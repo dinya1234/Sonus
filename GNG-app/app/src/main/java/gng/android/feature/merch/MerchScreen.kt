@@ -34,6 +34,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import gng.android.R
 import gng.android.core.ui.ConcertFormatter
 import gng.android.core.ui.asString
@@ -336,6 +347,94 @@ private fun StatsMode(state: MerchUiState) {
 
 @Composable
 private fun ManageMode(state: MerchUiState, viewModel: MerchViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var readingFile by remember { mutableStateOf(false) }
+    var fileError by remember { mutableStateOf(false) }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            readingFile = true
+            fileError = false
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = context.contentResolver.query(
+                        uri,
+                        arrayOf(OpenableColumns.DISPLAY_NAME),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }
+                    val content = context.contentResolver.openInputStream(uri)
+                        ?.use { it.readBytes() }
+                        ?.toString(Charsets.UTF_8)
+                    name to content
+                }.getOrNull()
+            }
+            readingFile = false
+            val content = loaded?.second
+            if (content == null) {
+                fileError = true
+            } else {
+                viewModel.importItems(loaded.first, content)
+            }
+        }
+    }
+
+    Text(
+        stringResource(R.string.merch_import_title),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(
+        onClick = { filePicker.launch("*/*") },
+        enabled = !readingFile && !state.isImporting,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+    ) {
+        Text(
+            stringResource(
+                if (readingFile || state.isImporting) R.string.merch_import_loading
+                else R.string.merch_import_pick_file,
+            ),
+        )
+    }
+    if (fileError) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.merch_import_file_error),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    state.loadedImportFileName?.let { name ->
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.merch_import_file_loaded, name),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    state.importMessage?.let { message ->
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = message.asString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    state.importError?.let { error ->
+        Spacer(Modifier.height(8.dp))
+        ErrorBanner(error = error)
+    }
+
+    Spacer(Modifier.height(20.dp))
     Text(
         stringResource(
             if (state.editingId == null) R.string.merch_item_add else R.string.merch_item_edit,

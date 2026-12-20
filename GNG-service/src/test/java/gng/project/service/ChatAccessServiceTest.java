@@ -139,7 +139,7 @@ class ChatAccessServiceTest {
     }
 
     @Test
-    void concertManagerCanManageConcertGroup() {
+    void concertManagerCannotManageConcertGroup() {
         UUID actorId = UUID.randomUUID();
         Concert concert = concert();
         ChatRoom chat = chat(ChatType.GROUP, user(false, true));
@@ -150,19 +150,10 @@ class ChatAccessServiceTest {
 
         when(userRepository.findById(actorId)).thenReturn(Optional.of(actor));
         when(chatRoomRepository.findById(chatId)).thenReturn(Optional.of(chat));
-        when(employmentRepository.existsByUserIdAndConcertIdAndStatus(
-                actorId,
-                concert.getId(),
-                EmploymentStatus.ACTIVE
-        )).thenReturn(true);
-        when(employmentRepository.existsByUserIdAndConcertIdAndRoleAndStatus(
-                actorId,
-                concert.getId(),
-                ConcertRole.MANAGER,
-                EmploymentStatus.ACTIVE
-        )).thenReturn(true);
 
-        assertThat(service.requireGroupManager(actorId, chatId).chat()).isSameAs(chat);
+        assertThatThrownBy(() -> service.requireGroupManager(actorId, chatId))
+                .isInstanceOfSatisfying(ForbiddenException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo("MANAGER_REQUIRED"));
     }
 
     @Test

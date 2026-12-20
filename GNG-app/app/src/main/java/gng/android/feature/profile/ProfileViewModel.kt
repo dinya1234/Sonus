@@ -47,6 +47,7 @@ class ProfileViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val avatarUrlResolver = AvatarUrlResolver()
+    private var avatarVersion: Long = 0L
 
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -81,7 +82,12 @@ class ProfileViewModel @Inject constructor(
                     error = null,
                 )
                 when (profileResult) {
-                    is ApiResult.Success -> next = applyProfile(next, profileResult.data)
+                    is ApiResult.Success -> {
+                        if (avatarVersion == 0L && !profileResult.data.avatarUrl.isNullOrBlank()) {
+                            avatarVersion = System.currentTimeMillis()
+                        }
+                        next = applyProfile(next, profileResult.data)
+                    }
                     is ApiResult.Error -> next = next.copy(error = profileResult.error)
                 }
                 when (employmentsResult) {
@@ -168,6 +174,7 @@ class ProfileViewModel @Inject constructor(
             _state.update { it.copy(isUploadingAvatar = true, avatarError = null) }
             when (val result = repository.uploadAvatar(uri)) {
                 is ApiResult.Success -> _state.update {
+                    avatarVersion = System.currentTimeMillis()
                     applyAvatar(it.copy(isUploadingAvatar = false), result.data)
                 }
 
@@ -184,6 +191,7 @@ class ProfileViewModel @Inject constructor(
             _state.update { it.copy(isUploadingAvatar = true, avatarError = null) }
             when (val result = repository.deleteAvatar()) {
                 is ApiResult.Success -> _state.update {
+                    avatarVersion = System.currentTimeMillis()
                     applyAvatar(it.copy(isUploadingAvatar = false), result.data)
                 }
 
@@ -196,7 +204,7 @@ class ProfileViewModel @Inject constructor(
 
     private fun applyProfile(current: ProfileUiState, user: User): ProfileUiState = current.copy(
         profile = user,
-        avatarUrl = avatarUrlResolver.resolve(user.avatarUrl),
+        avatarUrl = resolvedAvatarUrl(user.avatarUrl),
         firstName = user.firstName,
         lastName = user.lastName,
         phone = user.phone.orEmpty(),
@@ -204,8 +212,14 @@ class ProfileViewModel @Inject constructor(
 
     private fun applyAvatar(current: ProfileUiState, user: User): ProfileUiState = current.copy(
         profile = user,
-        avatarUrl = avatarUrlResolver.resolve(user.avatarUrl),
+        avatarUrl = resolvedAvatarUrl(user.avatarUrl),
     )
+
+    private fun resolvedAvatarUrl(raw: String?): String? {
+        val resolved = avatarUrlResolver.resolve(raw) ?: return null
+        val separator = if (resolved.contains('?')) '&' else '?'
+        return if (avatarVersion == 0L) resolved else "$resolved${separator}v=$avatarVersion"
+    }
 
     private fun nameError(value: String): UiText? = when {
         value.isBlank() -> UiText.Res(R.string.error_field_required)

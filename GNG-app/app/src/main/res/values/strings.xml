@@ -234,6 +234,10 @@
     <string name="scanner_ticket_accepted">Билет принят</string>
     <string name="scanner_ticket_used">Билет уже использован</string>
     <string name="scanner_ticket_used_at">Отмечен: %1$s</string>
+    <string name="scanner_ticket_scanned_at">Время сканирования: %1$s</string>
+    <string name="scanner_ticket_code">Код: %1$s</string>
+    <string name="scanner_ticket_error">Ошибка сканирования</string>
+    <string name="scanner_next">Следующий билет</string>
     <string name="scanner_scanned_by">Проверил: %1$s</string>
     <string name="scanner_scan_not_open">Сканирование недоступно: проверьте статус концерта и тайминг</string>
     <string name="scanner_not_assigned">Нет активного назначения на этот концерт</string>
@@ -288,6 +292,15 @@
     <string name="merch_invalid_quantity">Введите неотрицательное количество</string>
     <string name="merch_out_of_stock">Недостаточно товара на складе</string>
     <string name="merch_idempotency_reused">Повтор запроса с тем же ключом и другой корзиной</string>
+    <string name="merch_import_title">Импорт мерча из файла</string>
+    <string name="merch_import_pick_file">Загрузить файл мерча (CSV/TXT/JSON)</string>
+    <string name="merch_import_loading">Загружаем файл...</string>
+    <string name="merch_import_file_loaded">Файл: %1$s</string>
+    <string name="merch_import_file_error">Не удалось прочитать файл</string>
+    <string name="merch_import_empty">Файл пустой или не содержит позиций</string>
+    <string name="merch_import_invalid">Не удалось разобрать файл. Проверьте формат и поля name/price/availableQuantity</string>
+    <string name="merch_import_result">Импортировано позиций: %1$d</string>
+    <string name="merch_import_partial">Импортировано: %1$d, ошибок: %2$d (импорт остановлен)</string>
 
     <!-- Дашборд назначения и guide (этап 3.3) -->
     <string name="dashboard_title">Дашборд</string>

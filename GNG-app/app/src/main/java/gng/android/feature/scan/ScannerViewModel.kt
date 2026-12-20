@@ -24,7 +24,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
+
+data class CameraScanOverlay(
+    val code: String,
+    val result: TicketScanResult? = null,
+    val error: UiError? = null,
+    val scannedAt: String? = null,
+)
 
 data class ScannerUiState(
     val mode: String = ScannerViewModel.MODE_TICKETS,
@@ -39,6 +47,7 @@ data class ScannerUiState(
     val error: UiError? = null,
     val actionError: UiError? = null,
     val message: UiText? = null,
+    val cameraOverlay: CameraScanOverlay? = null,
 )
 
 @HiltViewModel
@@ -89,12 +98,19 @@ class ScannerViewModel @Inject constructor(
         _state.update { it.copy(code = value, codeError = null, actionError = null) }
     }
 
-    fun verify() = verifyCode(_state.value.code)
+    fun verify() = verifyCode(_state.value.code, fromCamera = false)
 
     fun onQrScanned(value: String) {
         val code = value.trim()
+        if (code.isEmpty()) return
+        val current = _state.value
+        if (current.isChecking || current.cameraOverlay != null) return
         _state.update { it.copy(code = code, codeError = null) }
-        verifyCode(code)
+        verifyCode(code, fromCamera = true)
+    }
+
+    fun dismissCameraOverlay() {
+        _state.update { it.copy(cameraOverlay = null) }
     }
 
     fun checkEntry(entryId: String) {
@@ -140,7 +156,7 @@ class ScannerViewModel @Inject constructor(
         }
     }
 
-    private fun verifyCode(rawCode: String) {
+    private fun verifyCode(rawCode: String, fromCamera: Boolean) {
         val id = concertId ?: return
         val code = rawCode.trim()
         if (code.isEmpty()) {
@@ -148,6 +164,7 @@ class ScannerViewModel @Inject constructor(
             return
         }
         if (_state.value.isChecking) return
+        val scannedAt = Instant.now().toString()
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -171,13 +188,37 @@ class ScannerViewModel @Inject constructor(
                                     R.string.scanner_ticket_accepted
                                 },
                             ),
+                            cameraOverlay = if (fromCamera) {
+                                CameraScanOverlay(
+                                    code = code,
+                                    result = result.data,
+                                    scannedAt = result.data.usedAt ?: scannedAt,
+                                )
+                            } else {
+                                it.cameraOverlay
+                            },
                         )
                     }
-                                        refreshStats(id)
+                    refreshStats(id)
                 }
 
-                is ApiResult.Error -> _state.update {
-                    it.copy(isChecking = false, actionError = scanError(result.error))
+                is ApiResult.Error -> {
+                    val error = scanError(result.error)
+                    _state.update {
+                        it.copy(
+                            isChecking = false,
+                            actionError = error,
+                            cameraOverlay = if (fromCamera) {
+                                CameraScanOverlay(
+                                    code = code,
+                                    error = error,
+                                    scannedAt = scannedAt,
+                                )
+                            } else {
+                                it.cameraOverlay
+                            },
+                        )
+                    }
                 }
             }
         }
