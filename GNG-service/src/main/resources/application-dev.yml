@@ -1,5 +1,0 @@
-app:
-  security:
-    jwt:
-      # Даже в локальном профиле секрет задаётся явно: значения по умолчанию нет.
-      secret: ${JWT_SECRET:?set JWT_SECRET}

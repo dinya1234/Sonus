@@ -1,0 +1,4 @@
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:?set JWT_SECRET}
