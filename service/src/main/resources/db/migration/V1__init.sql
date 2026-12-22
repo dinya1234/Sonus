@@ -1,5 +1,5 @@
--- Sonus-Service: начальная схема базы данных.
--- Все таблицы используют UUID, created_at и updated_at.
+﻿-- GNG-Service: ╨╜╨░╤З╨░╨╗╤М╨╜╨░╤П ╤Б╤Е╨╡╨╝╨░ ╨▒╨░╨╖╤Л ╨┤╨░╨╜╨╜╤Л╤Е.
+-- ╨Т╤Б╨╡ ╤В╨░╨▒╨╗╨╕╤Ж╤Л ╨╕╤Б╨┐╨╛╨╗╤М╨╖╤Г╤О╤В UUID, created_at ╨╕ updated_at.
 
 CREATE TABLE users (
     id            UUID PRIMARY KEY,
