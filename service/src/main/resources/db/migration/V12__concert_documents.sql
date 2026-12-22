@@ -1,17 +1,17 @@
-﻿-- ╨Ф╨╛╨║╤Г╨╝╨╡╨╜╤В╤Л ╨║╨╛╨╜╤Ж╨╡╤А╤В╨░: ╨╖╨░╨│╤А╤Г╨╢╨╡╨╜╨╜╤Л╨╣ ╤Д╨░╨╣╨╗ (FILE) ╨╕╨╗╨╕ ╤В╨░╨▒╨╗╨╕╤З╨╜╨░╤П ╨╖╨░╨┐╨╕╤Б╤М (TABLE).
--- ╨д╨░╨╣╨╗ ╤Е╤А╨░╨╜╨╕╤В╤Б╤П ╨▓╨╛ ╨▓╨╜╤Г╤В╤А╨╡╨╜╨╜╨╡╨╝ ╤Е╤А╨░╨╜╨╕╨╗╨╕╤Й╨╡, ╨▓ ╨С╨Ф тАФ ╤В╨╛╨╗╤М╨║╨╛ ╨║╨╗╤О╤З ╨╕ ╨╝╨╡╤В╨░╨┤╨░╨╜╨╜╤Л╨╡.
+-- Документы концерта: загруженный файл (FILE) или табличная запись (TABLE).
+-- Файл хранится во внутреннем хранилище, в БД — только ключ и метаданные.
 CREATE TABLE concert_documents (
     id           UUID PRIMARY KEY,
     concert_id   UUID          NOT NULL REFERENCES concerts (id) ON DELETE CASCADE,
     kind         VARCHAR(16)   NOT NULL,
     title        VARCHAR(255)  NOT NULL,
     description  VARCHAR(1000),
-    -- ╨Ч╨░╨┐╨╛╨╗╨╜╨╡╨╜╨╛ ╤В╨╛╨╗╤М╨║╨╛ ╨┤╨╗╤П FILE.
+    -- Заполнено только для FILE.
     file_key     VARCHAR(1024),
     file_name    VARCHAR(255),
     content_type VARCHAR(100),
     size_bytes   BIGINT,
-    -- ╨Ч╨░╨┐╨╛╨╗╨╜╨╡╨╜╨╛ ╤В╨╛╨╗╤М╨║╨╛ ╨┤╨╗╤П TABLE: ╤В╨╡╨║╤Б╤В ╤В╨░╨▒╨╗╨╕╤Ж╤Л (CSV, JSON ╨╕╨╗╨╕ ╤А╨░╨╖╨╝╨╡╤В╨║╨░).
+    -- Заполнено только для TABLE: текст таблицы (CSV, JSON или разметка).
     content      VARCHAR(20000),
     sort_order   INTEGER       NOT NULL DEFAULT 0,
     created_by   UUID          NOT NULL REFERENCES users (id),
